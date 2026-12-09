@@ -1,0 +1,4 @@
+*.out
+arc
+*.o
+semantic.c
