@@ -74,6 +74,7 @@
   #include <string.h>
 
   #include "ast.h"
+  #include "semantic.h"
 
   extern int yylex();
   static void print_file_error(char * s, char *errmsg);
@@ -84,7 +85,8 @@
   char exename[64] = "a.out";
   FILE * exefile;
 
-#line 88 "src/parser.c"
+
+#line 90 "src/parser.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -526,9 +528,9 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int8 yyrline[] =
 {
-       0,    46,    46,    48,    50,    51,    53,    54,    56,    56,
-      58,    59,    61,    62,    63,    64,    65,    66,    67,    68,
-      70
+       0,    48,    48,    50,    52,    53,    55,    56,    58,    58,
+      60,    61,    63,    64,    65,    66,    67,    68,    69,    70,
+      72
 };
 #endif
 
@@ -1441,121 +1443,121 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* PROG: DECLA L_INST  */
-#line 46 "src/parser.y"
-                   {PrintAst((yyvsp[-1].ptr)); PrintAst((yyvsp[0].ptr)); FreeAst((yyvsp[-1].ptr));}
-#line 1447 "src/parser.c"
+#line 48 "src/parser.y"
+                   {semantic((yyvsp[-1].ptr)); PrintAst((yyvsp[-1].ptr)); PrintAst((yyvsp[0].ptr)); FreeAst((yyvsp[-1].ptr));}
+#line 1449 "src/parser.c"
     break;
 
   case 3: /* DECLA: VAR L_INIT ';'  */
-#line 48 "src/parser.y"
+#line 50 "src/parser.y"
                       {(yyval.ptr) = (yyvsp[-1].ptr);}
-#line 1453 "src/parser.c"
+#line 1455 "src/parser.c"
     break;
 
   case 4: /* L_INIT: INIT ',' L_INIT  */
-#line 50 "src/parser.y"
+#line 52 "src/parser.y"
                         {(yyval.ptr) = CreerNoeudDECLA((yyvsp[-2].ptr), (yyvsp[0].ptr));}
-#line 1459 "src/parser.c"
+#line 1461 "src/parser.c"
     break;
 
   case 5: /* L_INIT: INIT  */
-#line 51 "src/parser.y"
+#line 53 "src/parser.y"
        {(yyval.ptr) = CreerNoeudDECLA((yyvsp[0].ptr), NULL);}
-#line 1465 "src/parser.c"
+#line 1467 "src/parser.c"
     break;
 
   case 6: /* INIT: ID '=' EXP  */
-#line 53 "src/parser.y"
+#line 55 "src/parser.y"
                  {(yyval.ptr) = CreerNoeudINIT((yyvsp[-2].id), (yyvsp[0].ptr));}
-#line 1471 "src/parser.c"
+#line 1473 "src/parser.c"
     break;
 
   case 7: /* INIT: ID  */
-#line 54 "src/parser.y"
+#line 56 "src/parser.y"
      {(yyval.ptr) = CreerNoeudINIT((yyvsp[0].id), NULL);}
-#line 1477 "src/parser.c"
+#line 1479 "src/parser.c"
     break;
 
   case 8: /* L_INST: INST  */
-#line 56 "src/parser.y"
+#line 58 "src/parser.y"
              {(yyval.ptr) = (yyvsp[0].ptr);}
-#line 1483 "src/parser.c"
+#line 1485 "src/parser.c"
     break;
 
   case 9: /* L_INST: INST L_INST  */
-#line 56 "src/parser.y"
+#line 58 "src/parser.y"
                                      {(yyval.ptr) = CreerNoeudLI((yyvsp[-1].ptr), (yyvsp[0].ptr));}
-#line 1489 "src/parser.c"
+#line 1491 "src/parser.c"
     break;
 
   case 10: /* INST: EXP ';'  */
-#line 58 "src/parser.y"
+#line 60 "src/parser.y"
                   {(yyval.ptr) = (yyvsp[-1].ptr);}
-#line 1495 "src/parser.c"
+#line 1497 "src/parser.c"
     break;
 
   case 11: /* INST: AFFECT  */
-#line 59 "src/parser.y"
+#line 61 "src/parser.y"
                {(yyval.ptr) = (yyvsp[0].ptr);}
-#line 1501 "src/parser.c"
+#line 1503 "src/parser.c"
     break;
 
   case 12: /* EXP: EXP '+' EXP  */
-#line 61 "src/parser.y"
+#line 63 "src/parser.y"
                           {(yyval.ptr) = CreerNoeudOP('+', (yyvsp[-2].ptr), (yyvsp[0].ptr));}
-#line 1507 "src/parser.c"
+#line 1509 "src/parser.c"
     break;
 
   case 13: /* EXP: EXP '*' EXP  */
-#line 62 "src/parser.y"
+#line 64 "src/parser.y"
                           {(yyval.ptr) = CreerNoeudOP('*', (yyvsp[-2].ptr), (yyvsp[0].ptr));}
-#line 1513 "src/parser.c"
+#line 1515 "src/parser.c"
     break;
 
   case 14: /* EXP: EXP '-' EXP  */
-#line 63 "src/parser.y"
+#line 65 "src/parser.y"
                           {(yyval.ptr) = CreerNoeudOP('-', (yyvsp[-2].ptr), (yyvsp[0].ptr));}
-#line 1519 "src/parser.c"
+#line 1521 "src/parser.c"
     break;
 
   case 15: /* EXP: EXP '/' EXP  */
-#line 64 "src/parser.y"
+#line 66 "src/parser.y"
                           {(yyval.ptr) = CreerNoeudOP('/', (yyvsp[-2].ptr), (yyvsp[0].ptr));}
-#line 1525 "src/parser.c"
+#line 1527 "src/parser.c"
     break;
 
   case 16: /* EXP: EXP '%' EXP  */
-#line 65 "src/parser.y"
+#line 67 "src/parser.y"
                           {(yyval.ptr) = CreerNoeudOP('%', (yyvsp[-2].ptr), (yyvsp[0].ptr));}
-#line 1531 "src/parser.c"
+#line 1533 "src/parser.c"
     break;
 
   case 17: /* EXP: '(' EXP ')'  */
-#line 66 "src/parser.y"
+#line 68 "src/parser.y"
                           {(yyval.ptr) = (yyvsp[-1].ptr);}
-#line 1537 "src/parser.c"
+#line 1539 "src/parser.c"
     break;
 
   case 18: /* EXP: ID  */
-#line 67 "src/parser.y"
+#line 69 "src/parser.y"
                           {(yyval.ptr) = CreerFeuilleID((yyvsp[0].id));}
-#line 1543 "src/parser.c"
+#line 1545 "src/parser.c"
     break;
 
   case 19: /* EXP: NB  */
-#line 68 "src/parser.y"
+#line 70 "src/parser.y"
                           {(yyval.ptr) = CreerFeuilleNB((yyvsp[0].nb));}
-#line 1549 "src/parser.c"
+#line 1551 "src/parser.c"
     break;
 
   case 20: /* AFFECT: ID '=' EXP ';'  */
-#line 70 "src/parser.y"
+#line 72 "src/parser.y"
                           {(yyval.ptr) = CreerNoeudAffect((yyvsp[-3].id), (yyvsp[-1].ptr));}
-#line 1555 "src/parser.c"
+#line 1557 "src/parser.c"
     break;
 
 
-#line 1559 "src/parser.c"
+#line 1561 "src/parser.c"
 
       default: break;
     }
@@ -1784,7 +1786,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 74 "src/parser.y"
+#line 76 "src/parser.y"
 
 
 int main( int argc, char * argv[] ) {

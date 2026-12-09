@@ -4,6 +4,7 @@
   #include <string.h>
 
   #include "ast.h"
+  #include "semantic.h"
 
   extern int yylex();
   static void print_file_error(char * s, char *errmsg);
@@ -13,6 +14,7 @@
   char srcname[64];
   char exename[64] = "a.out";
   FILE * exefile;
+
 %}
 
 %union{
@@ -43,7 +45,7 @@
 
 %%
 
-PROG: DECLA L_INST {PrintAst($1); PrintAst($2); FreeAst($1);}
+PROG: DECLA L_INST {semantic($1); PrintAst($1); PrintAst($2); FreeAst($1);}
 
 DECLA: VAR L_INIT ';' {$$ = $2;}
 
