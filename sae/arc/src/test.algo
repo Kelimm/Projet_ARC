@@ -1,0 +1,7 @@
+ALGO MAIN()
+VAR a;
+DEBUT
+a = 3;
+TQ a FAIRE
+a = 2 + 1;
+FIN

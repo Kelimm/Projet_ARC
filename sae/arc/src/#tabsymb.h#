@@ -1,0 +1,13 @@
+#ifndef TABSYMB_H
+#define TABSYMB_H
+
+#include<stdio.h>
+#include<stdlib.h>
+#include <string.h>
+
+
+void check_existence(char* id,table_symbole tabsymb);
+int rechercher_id(char *id,table_symbole tabsymb);
+
+
+#endif
