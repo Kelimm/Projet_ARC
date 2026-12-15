@@ -1,7 +1,14 @@
 ALGO MAIN()
-VAR a;
-DEBUT
-a = 3;
-TQ a FAIRE
-a = 2 + 1;
-FIN
+VAR a, b = 2;
+VAR c;
+    DEBUT
+    a = 3;
+    c = (a + b) * 2 - 4 / 2 % 2;
+    TQ a FAIRE
+       a = a + 1;
+       TQ b FAIRE
+       b = b + 1;
+       FTQ
+    c = a + b;
+    FTQ
+    FIN

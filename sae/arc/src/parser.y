@@ -77,7 +77,7 @@ Instruction : AFF';' {$$ = $1;}
 //OU RACOURCI EQU "=="
 //voir si definir le token avant
 
-TANTQUE : TQ EXP FAIRE Liste_Instruction {$$ = CreerNoeudTQ($2,$4);}
+TANTQUE : TQ EXP FAIRE Liste_Instruction FTQ {$$ = CreerNoeudTQ($2,$4);}
 
 ;
 EXP : NB {$$ = CreerFeuilleNB($1);}

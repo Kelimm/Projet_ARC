@@ -478,7 +478,7 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  4
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   51
+#define YYLAST   53
 
 /* YYNTOKENS -- Number of terminals.  */
 #define YYNTOKENS  23
@@ -487,7 +487,7 @@ union yyalloc
 /* YYNRULES -- Number of rules.  */
 #define YYNRULES  23
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  49
+#define YYNSTATES  50
 
 /* YYMAXUTOK -- Last valid token kind.  */
 #define YYMAXUTOK   267
@@ -585,7 +585,7 @@ static const yytype_int8 yypact[] =
       30,    23,    24,    -1,   -21,     5,   -21,    37,    32,     5,
       38,    -1,   -21,    26,   -21,   -21,     5,    18,   -21,     5,
       -3,   -21,   -21,   -21,    11,     5,     5,     5,     5,     5,
-      18,    -1,   -21,    21,    21,   -21,   -21,   -21,   -21
+      18,    -1,   -21,    21,    21,   -21,   -21,   -21,    41,   -21
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -597,13 +597,13 @@ static const yytype_int8 yydefact[] =
        8,     0,     6,     0,     3,     0,     5,     0,     0,     0,
        0,    11,    13,     0,    15,    16,     0,     9,     7,     0,
        0,     2,    10,    12,     0,     0,     0,     0,     0,     0,
-      23,     0,    22,    17,    19,    18,    20,    21,    14
+      23,     0,    22,    17,    19,    18,    20,    21,     0,    14
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int8 yypgoto[] =
 {
-     -21,   -21,    40,   -21,    34,   -21,   -20,   -21,   -21,   -19,
+     -21,   -21,    42,   -21,    36,   -21,   -20,   -21,   -21,   -19,
      -21
 };
 
@@ -623,8 +623,8 @@ static const yytype_int8 yytable[] =
       40,    35,    36,    37,    38,    39,    43,    44,    45,    46,
       47,    48,     4,     5,    26,    35,    36,    37,    38,    39,
        6,    42,    35,    36,    37,    38,    39,    37,    38,    39,
-       7,    10,    13,    15,    16,    29,    17,    33,    31,    14,
-       0,    28
+       7,    10,    13,    15,    16,    29,    17,    33,    31,    49,
+       0,    14,     0,    28
 };
 
 static const yytype_int8 yycheck[] =
@@ -633,8 +633,8 @@ static const yytype_int8 yycheck[] =
       29,    14,    15,    16,    17,    18,    35,    36,    37,    38,
       39,    41,     0,    19,    19,    14,    15,    16,    17,    18,
       20,    20,    14,    15,    16,    17,    18,    16,    17,    18,
-       5,     4,     9,    13,    21,    13,    22,    21,    10,     9,
-      -1,    17
+       5,     4,     9,    13,    21,    13,    22,    21,    10,     8,
+      -1,     9,    -1,    17
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
@@ -645,7 +645,7 @@ static const yytype_int8 yystos[] =
        4,    27,    28,     9,    25,    13,    21,    22,     4,     6,
       29,    30,    31,    33,     3,     4,    19,    32,    27,    13,
       32,    10,    29,    21,    32,    14,    15,    16,    17,    18,
-      32,     7,    20,    32,    32,    32,    32,    32,    29
+      32,     7,    20,    32,    32,    32,    32,    32,    29,     8
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
@@ -660,7 +660,7 @@ static const yytype_int8 yyr1[] =
 static const yytype_int8 yyr2[] =
 {
        0,     2,     8,     2,     1,     3,     1,     3,     1,     3,
-       2,     1,     2,     1,     4,     1,     1,     3,     3,     3,
+       2,     1,     2,     1,     5,     1,     1,     3,     3,     3,
        3,     3,     3,     3
 };
 
@@ -1531,9 +1531,9 @@ yyreduce:
 #line 1532 "src/parser.c"
     break;
 
-  case 14: /* TANTQUE: TQ EXP FAIRE Liste_Instruction  */
+  case 14: /* TANTQUE: TQ EXP FAIRE Liste_Instruction FTQ  */
 #line 80 "src/parser.y"
-                                         {(yyval.ptr) = CreerNoeudTQ((yyvsp[-2].ptr),(yyvsp[0].ptr));}
+                                             {(yyval.ptr) = CreerNoeudTQ((yyvsp[-3].ptr),(yyvsp[-1].ptr));}
 #line 1538 "src/parser.c"
     break;
 
