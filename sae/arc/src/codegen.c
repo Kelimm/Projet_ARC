@@ -40,7 +40,6 @@ void codegen(ast *p)
       codegen(p->filsD);
       break;
     case AST_INIT:
-      check_existence(p->id,tabsymb);
       break;
     case AST_NB:
       printf("LOAD #%d \nSTORE %d\n",p->valeur,sommet_pile++);
@@ -49,11 +48,13 @@ void codegen(ast *p)
     case AST_TQ:
       int num_d = numligne;
       codegen(p->filsG);
-      printf("%d\n",numligne);
-      printf("JUMZ %d\n",numligne + p->filsG->codelen + p->filsD->codelen + 3);
+      sommet_pile--;
+      printf("JUMZ %d\n",numligne +  p->filsD->codelen + 2); //on enleve code len filsG car numligne le comte a cause du codgen dessus
+      numligne ++;
       codegen(p->filsD);
       printf("JUMP %d\n",num_d);
-      numligne += 2;
+      numligne ++;
+      break;
     }
 }
 

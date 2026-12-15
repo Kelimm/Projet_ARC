@@ -18,6 +18,10 @@ void semantic(ast* p)
     check_existence(p->id,tabsymb);
     break;
   case AST_LI:
+    semantic(p->filsG);
+    semantic(p->filsD);
+    p->codelen = p->filsG->codelen + (p->filsD ? p->filsD->codelen : 0); //gestion ptr vide
+    break;
   case AST_OP:                                                                     
     semantic(p->filsG);
     semantic(p->filsD);
@@ -40,6 +44,15 @@ void semantic(ast* p)
     break;
   case AST_NB:
     p->codelen = 2;
+    break;
+  case AST_TQ:
+    semantic(p->filsG);
+    semantic(p->filsD);
+    p->codelen = 2 + p->filsG->codelen + p->filsD->codelen;
+    break;
+  case AST_PROG:
+    semantic(p->filsG);
+    semantic(p->filsD);
     break;
   }
 }

@@ -18,6 +18,7 @@ ast * InitNoeud(){
     p->filsG = NULL;
     p->filsD = NULL;
     p->id[0] = '\0';
+    p->codelen = 0;
   }
   return p;
 }
