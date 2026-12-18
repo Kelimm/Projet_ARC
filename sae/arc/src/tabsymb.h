@@ -5,16 +5,34 @@
 #include<stdlib.h>
 #include <string.h>
 
+typedef enum {
+    FONCTION,
+    ENTIER
+} TypeSymbole;
 
-struct identificateur {
-char id [32];
-int index ;
-  int val ;
-};
-typedef struct identificateur table_symbole[16];
-extern table_symbole tabsymb;
-void check_existence(char* id,table_symbole tabsymb);
-int rechercher_id(char *id,table_symbole tabsymb);
+typedef struct identificateur {
+    char id[32];
+    TypeSymbole type;
+    int index;
+    int val;
+    int taille;
+} identificateur;
+typedef identificateur table_symbole[16];
+
+typedef struct noeud_table {
+    char nom[32];//GLOBAL MAIN ou nom de fonction
+    int limite_table;
+    identificateur  *table;        
+    struct noeud_table *suivant;  
+} noeud_table;
+
+extern noeud_table *liste;
+void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n);
+int rechercher_id(char *id,noeud_table *n);
+noeud_table *chercher_table(noeud_table *liste, const char *nom);
+noeud_table *ajouter_table(noeud_table **liste, const char *nom, identificateur *tab_statique);
+void afficher_tables(noeud_table *liste);
+void liberer_tables(noeud_table *liste);
 
 
 #endif
