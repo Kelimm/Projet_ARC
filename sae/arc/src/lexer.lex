@@ -35,6 +35,8 @@ NOMBRE          [0-9]+
 IDENT           [a-zA-Z][a-zA-Z0-9]*
 
 %%
+"Retourner"   {return RETOUR;}
+"main"  {return MAIN;}
 "VAR"  {return VAR;}
 "TQ"   {return TQ;}
 "FAIRE" {return FAIRE;}

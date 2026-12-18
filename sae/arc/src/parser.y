@@ -1,4 +1,4 @@
-%{
+ %{
   #include <stdio.h>
   #include <ctype.h>
   #include <string.h>
@@ -28,10 +28,11 @@
 
 %token <nb> NB
 %token <id> ID
-%token VAR TQ FAIRE FTQ DEBUT FIN ALGO MAIN
+%token VAR TQ FAIRE FTQ DEBUT FIN ALGO MAIN RETOUR 
 
 //type que prendre exp
-%type <ptr> EXP AFF Instruction Liste_Instruction Liste_Declaration Declaration Liste_Initialisation Initialisation TANTQUE
+%type <ptr> EXP AFF Instruction Liste_Instruction Liste_Declaration Declaration Liste_Initialisation Initialisation TANTQUE ListeDeclaG
+%type <ptr> ListeFonction Fonction Parametre ListeArgument ProgMAIN PROG
 
 %right '='
 %left '+''-'
@@ -41,12 +42,46 @@
 
 %%
 
-PROG: ALGO MAIN'('')'
+PROG : ListeDeclaG ListeFonction ProgMAIN {arbre = CreerProg($1,$2,$3);}
+;
+
+ListeDeclaG : Declaration ListeDeclaG {$$ = CreerNoeudListeInit($1,$2); }
+| Declaration { $$ = CreerNoeudListeInit($1,NULL); }
+
+;
+
+ListeFonction : ListeFonction Fonction{ $$ = CreerNoeudLF($1,$2);}
+		//afin d'empecher l'hesitation du parser 
+| Fonction {$$ = CreerNoeudLF(NULL,$1);}
+
+;
+
+Fonction : ALGO ID'('Parametre')'
+           Liste_Declaration
+           DEBUT
+           Liste_Instruction
+           RETOUR EXP
+           FIN
+{ $$ = CreerNoeudFonction($2,$4,$6,$8,$10); }
+;
+
+Parametre : ID ',' Parametre { $$ = CreerNoeudParam($1,$3); }
+| ID { $$ = CreerNoeudParam($1,NULL); }
+| { $$ = NULL;} 
+;
+
+ListeArgument : EXP ',' ListeArgument { $$ = CreerNoeudArg($1,$3); }
+| EXP { $$ = CreerNoeudArg($1,NULL);} 
+| { $$ = NULL;} 
+;
+
+ProgMAIN: ALGO MAIN'('')'
       Liste_Declaration
       DEBUT
       Liste_Instruction
       FIN
-{arbre = CreerProg($5,$7);}
+{$$ = CreerNoeudMain($5,$7);}
+
 ;
 
 Liste_Declaration: Declaration Liste_Declaration{$$ = CreerNoeudListeInit($1,$2);}
@@ -75,12 +110,13 @@ Instruction : AFF';' {$$ = $1;}
 //rajouter le TQ
 //pour le parsesr comparaison deux caracteres %left: equ, donc dans la grammaire EXP EQU EXP
 //OU RACOURCI EQU "=="
-//voir si definir le token avant
+//voir si definir le token avant 
 
 TANTQUE : TQ EXP FAIRE Liste_Instruction FTQ {$$ = CreerNoeudTQ($2,$4);}
 
 ;
 EXP : NB {$$ = CreerFeuilleNB($1);}
+| ID'('ListeArgument')' {$$ = CreerNoeudAppel($1,$3);}
 | ID { $$ = CreerFeuilleID($1);}
 | EXP '+' EXP {$$ = CreerNoeud('+',$1,$3);}
 | EXP '*' EXP {$$ = CreerNoeud('*',$1,$3);}
@@ -92,6 +128,7 @@ EXP : NB {$$ = CreerFeuilleNB($1);}
 
 AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1);}
 
+;
 //pour tester on fait ./arc nom_fichier_test
 %%
 
@@ -116,8 +153,6 @@ int main( int argc, char * argv[] ) {
   exefile = fopen(exename,"w");
   yyparse();
   PrintAst(arbre);
-  semantic(arbre);
-  codegen(arbre);
   fclose(yyin);
 }
 

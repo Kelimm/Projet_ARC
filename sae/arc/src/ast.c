@@ -107,17 +107,96 @@ ast* CreerNoeudTQ(ast* p1, ast* p2){
   return p;
 }
 
-ast* CreerProg(ast* p1, ast* p2){
+ast* CreerProg(ast* declaG, ast* lf, ast* main){
+  ast* lf_main = InitNoeud();
+  lf_main->type = AST_LF_MAIN;
+  strcpy(lf_main->type_str, "LF_MAIN"); //liste fontion et main
+  lf_main->filsG = lf;
+  lf_main->filsD = main;
+
   ast* p = InitNoeud();
   p->type = AST_PROG;
-  strcpy(p->type_str,"PROG");
-  p->filsG = p1;
-  p->filsD = p2;
+  strcpy(p->type_str, "PROG"); //var global
+  p->filsG = declaG;
+  p->filsD = lf_main;
   return p;
 }
 
+ast* CreerNoeudMain(ast* decls, ast* instrs){
+  ast* p = InitNoeud();
+  p->type = AST_MAIN;
+  strcpy(p->type_str,"MAIN");
+  p->filsG = decls;
+  p->filsD = instrs;
+  return p;
+}
 
-    
+ast* CreerNoeudLF(ast* listeF, ast* fonct){
+  ast* p = InitNoeud();
+  p->type = AST_LF;
+  strcpy(p->type_str,"LF");
+  p->filsG = listeF;
+  p->filsD = fonct;
+  return p;
+}
+
+ast* CreerNoeudFonction(char* id, ast* params, ast* decls, ast* instrs, ast* retour){
+  ast* bloc = InitNoeud();
+  bloc->type = AST_BLOC;
+  strcpy(bloc->type_str, "BLOC"); //corps executable 
+  bloc->filsG = instrs;
+  bloc->filsD = CreerNoeudRetour(retour);
+
+  ast* corps = InitNoeud();
+  corps->type = AST_CORPS;
+  strcpy(corps->type_str, "CORPS");// var + exec
+  corps->filsG = decls;
+  corps->filsD = bloc;
+
+  ast* p = InitNoeud();
+  p->type = AST_FONCT;
+  strcpy(p->type_str, "FONCT"); //total 
+  strcpy(p->id, id);
+  p->filsG = params;
+  p->filsD = corps;
+  return p;
+}
+
+ast* CreerNoeudRetour(ast* exp){
+  ast* p = InitNoeud();
+  p->type = AST_RETOUR;
+  strcpy(p->type_str,"RET");
+  p->filsG = exp;
+  return p;
+}
+
+ast* CreerNoeudParam(char* id, ast* suiv){
+  ast* p = InitNoeud();
+  p->type = AST_PARAM;
+  strcpy(p->type_str,"PARAM");
+  strcpy(p->id,id);
+  p->filsG = suiv;
+  return p;
+} //suiv pour stocker tout les parametres sous forme de liste chaine 
+
+ast* CreerNoeudArg(ast* exp, ast* suiv){
+  ast* p = InitNoeud();
+  p->type = AST_ARG   ;
+  strcpy(p->type_str,"ARG");
+  p->filsG = exp;
+  p->filsD = suiv;
+  return p;
+}
+
+ast* CreerNoeudAppel(char* id, ast* args){
+  ast* p = InitNoeud();
+  p->type = AST_APPEL ;
+  strcpy(p->type_str,"APPL");
+  strcpy(p->id,id);
+  p->filsD = args;
+  return p;
+}
+
 int indentation = -1;
 void PrintAst(ast * p){
   if (p == NULL) return;
@@ -158,9 +237,28 @@ void PrintAst(ast * p){
   case AST_TQ:
     PrintListeI(p,indent);
     break;
-  case AST_PROG:
+  case AST_PROG: //tous le meme print
+  case AST_LF_MAIN:
+  case AST_MAIN:
+  case AST_LF:
+  case AST_CORPS:
+  case AST_BLOC:
+  case AST_RETOUR:
+  case AST_ARG:
+    PrintListeI(p, indent);
+    break;
+  case AST_FONCT:
+    PrintID(p, indent);
     PrintAst(p->filsG);
     PrintAst(p->filsD);
+    break;
+  case AST_PARAM:
+    PrintID(p, indent);
+    PrintAst(p->filsD); // remplace par filsG si tu as gardé filsG dans CreerNoeudParam
+    break;
+  case AST_APPEL:
+    PrintID(p, indent);
+    PrintAst(p->filsG);
     break;
   default:
     fprintf(stderr,"[Erreur] type <%d>: %s non reconnu\n",p->type,p->type_str);

@@ -1,14 +1,33 @@
-ALGO MAIN()
-VAR a, b = 2;
-VAR c;
-    DEBUT
-    a = 3;
-    c = (a + b) * 2 - 4 / 2 % 2;
-    TQ a FAIRE
-       a = a + 1;
-       TQ b FAIRE
-       b = b + 1;
-       FTQ
-    c = a + b;
+VAR g = 10, h;
+
+ALGO plusun(t)
+VAR res;
+DEBUT
+    res = t + 1;
+    Retourner res
+FIN
+
+ALGO calcul(a, b)
+VAR s = 0;
+DEBUT
+    s = a * 2;
+    Retourner s + b
+FIN
+
+ALGO zero()
+VAR z;
+DEBUT
+    z = 0;
+    Retourner z
+FIN
+
+ALGO main()
+VAR x = 5, y, r;
+DEBUT
+    y = plusun(x);
+    r = calcul(y, 2 * 3);
+    r = calcul(plusun(g), zero());
+    TQ x FAIRE
+        x = x - 1;
     FTQ
-    FIN
+FIN

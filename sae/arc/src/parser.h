@@ -63,7 +63,8 @@ extern int yydebug;
     DEBUT = 264,                   /* DEBUT  */
     FIN = 265,                     /* FIN  */
     ALGO = 266,                    /* ALGO  */
-    MAIN = 267                     /* MAIN  */
+    MAIN = 267,                    /* MAIN  */
+    RETOUR = 268                   /* RETOUR  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -79,7 +80,7 @@ union YYSTYPE
   char id[32];
  
 
-#line 83 "src/parser.h"
+#line 84 "src/parser.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
