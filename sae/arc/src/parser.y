@@ -6,10 +6,10 @@
   #include "ast.h"
   #include "semantic.h"
   #include "codegen.h"
+  #include "tabsymb.h"
     
   extern int yylex();
   static void print_file_error(char * s, char *errmsg);
-
   void yyerror(const char * s);
   ast* arbre;
   char srcname[64];
@@ -153,6 +153,10 @@ int main( int argc, char * argv[] ) {
   exefile = fopen(exename,"w");
   yyparse();
   PrintAst(arbre);
+  semantic(arbre);
+  afficher_tables(liste);
+  liberer_tables(liste);
+  FreeAst(arbre);
   fclose(yyin);
 }
 
