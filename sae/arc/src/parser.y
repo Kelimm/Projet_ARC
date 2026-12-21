@@ -155,6 +155,7 @@ int main( int argc, char * argv[] ) {
   PrintAst(arbre);
   semantic(arbre);
   afficher_tables(liste);
+  codegen(arbre);
   liberer_tables(liste);
   FreeAst(arbre);
   fclose(yyin);

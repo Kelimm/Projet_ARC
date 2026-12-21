@@ -7,7 +7,7 @@ OBJDIR  = obj
 
 TSTDIR = test
 
-SRCS = $(filter-out $(SRCDIR)/codegen.c $(SRCDIR)/parser.c $(SRCDIR)/lexer.c, $(wildcard $(SRCDIR)/*.c)) $(SRCDIR)/parser.c $(SRCDIR)/lexer.c
+SRCS = $(filter-out $(SRCDIR)/parser.c $(SRCDIR)/lexer.c, $(wildcard $(SRCDIR)/*.c)) $(SRCDIR)/parser.c $(SRCDIR)/lexer.c
 OBJS = $(patsubst $(SRCDIR)/%.c, $(OBJDIR)/%.o, $(SRCS)) 
 
 TARGET = arc

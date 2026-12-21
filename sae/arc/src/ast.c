@@ -254,11 +254,11 @@ void PrintAst(ast * p){
     break;
   case AST_PARAM:
     PrintID(p, indent);
-    PrintAst(p->filsD); // remplace par filsG si tu as gardé filsG dans CreerNoeudParam
+    PrintAst(p->filsG);
     break;
   case AST_APPEL:
     PrintID(p, indent);
-    PrintAst(p->filsG);
+    PrintAst(p->filsD);
     break;
   default:
     fprintf(stderr,"[Erreur] type <%d>: %s non reconnu\n",p->type,p->type_str);

@@ -3,6 +3,8 @@
 #include "ast.h"
 #include "tabsymb.h"
 #include "semantic.h"
+#include "codegen.h"
+
 int numligne = 0;
 int nb_params_courant = 0;
 noeud_table *ts_courante = NULL;
@@ -31,10 +33,10 @@ static int offset_var(char *id, int *est_global) {
         idx = rechercher_id(id, ts_courante);
         if (idx != -1) {
             *est_global = 0;
-            if (idx < nb_params_courant) { // si < c'est un param et pas une local car dans la table de la fonction on empile parametre avant variable local
-                return -2 - (nb_params_courant - 1 - idx); // -2 pour sauter ancien FP (en FP) et addr_ret (en FP-1), neg donc on recule
+            if (idx <= nb_params_courant) { // si <= c'est un param et pas une locale car dans la table de la fonction on empile parametre avant variable local (idx commence à 1)
+                return -2 - (nb_params_courant - idx); // -2 pour sauter ancien FP (en FP) et addr_ret (en FP-1), neg donc on recule
             } else {
-                return idx - nb_params_courant + 1; // pos donc on avance (+1 car idx commence à 0)
+                return idx - nb_params_courant; // pos donc on avance (idx commence à 1)
             }
         }
     }
@@ -43,7 +45,7 @@ static int offset_var(char *id, int *est_global) {
         idx = rechercher_id(id, ts_global);
         if (idx != -1) {
             *est_global = 1;
-            return 5 + idx; // 5 car 4 rep reserve au depart (1..4) et idx commence à 0
+            return 4 + idx; // 4 registres réservés au départ (1..4) et idx commence à 1
         }
     }
 
@@ -72,6 +74,7 @@ void codegen(ast *p)
         case '-': printf("SUB %d\n", REG_TMP); break;
         case '*': printf("MUL %d\n", REG_TMP); break;
         case '/': printf("DIV %d\n", REG_TMP); break;
+	case '%': printf("MOD %d\n", REG_TMP); break; 
         default:
             fprintf(stderr, "Erreur codegen : opérateur inconnu '%c'\n", p->op);
             exit(1);
@@ -174,7 +177,7 @@ void codegen(ast *p)
       printf("LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
       printf("LOAD %d\n", REG_TMP);
       numligne += 6;
-      printf("JUMZ %d\n",numligne +  p->filsD->codelen + 2); //on enleve code len filsG car numligne le comte a cause du codgen dessus
+      printf("JUMZ %d\n",numligne +  p->filsD->codelen + 2); 
       numligne ++;
       codegen(p->filsD);
       printf("JUMP %d\n",num_d);
@@ -182,9 +185,8 @@ void codegen(ast *p)
       break;
     }
     case AST_FONCT:{
-      int init_ligne = numligne;
       int dx_f = rechercher_id(p->id, ts_global);
-      ts_global->table[idx_f].val = numligne;
+      ts_global->table[dx_f].val = numligne;
       //sauvegarde du contexte pour les fonctions imbriqué
       noeud_table* ts_save = ts_courante;
       int nb_params_save = nb_params_courant;

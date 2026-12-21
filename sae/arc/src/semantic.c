@@ -9,7 +9,7 @@ noeud_table *ptr_global = NULL;
 noeud_table *ptr_main = NULL;
 noeud_table *ts_courant = NULL;
 
-static void resoudre_var(char *id) {
+static int resoudre_var(char *id) {
   int idx = rechercher_id(id, ts_courant);
   noeud_table *t = ts_courant;
   if (idx == -1 && ts_courant != ptr_global) {
@@ -24,6 +24,14 @@ static void resoudre_var(char *id) {
     fprintf(stderr, "erreur semantique: '%s' est une fonction, pas une variable\n", id);
     exit(1);
   }
+  return t == ptr_global;
+}
+
+static int compter_locales_sem(ast *p) {
+  if (p == NULL) return 0;
+  if (p->type == AST_INIT) return 1;
+  if (p->type == AST_DECLA) return compter_locales_sem(p->filsG) + compter_locales_sem(p->filsD);
+  return 0;
 }
 
 int compter_params(ast *p){
@@ -48,37 +56,45 @@ void semantic(ast* p)
   case AST_DECLA:
     semantic(p->filsG);
     semantic(p->filsD);
+    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
     break;
   case AST_INIT:
     semantic(p->filsG);
     check_existence(p->id,ENTIER,1,ts_courant);
+    if (p->filsG != NULL) {
+      p->codelen = p->filsG->codelen + (ts_courant == ptr_global ? 5 : 8);
+    } else {
+      p->codelen = 0;
+    }
     break;
   case AST_LI:
     semantic(p->filsG);
     semantic(p->filsD);
-    p->codelen = p->filsG->codelen + (p->filsD ? p->filsD->codelen : 0); //gestion ptr vide
+    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
     break;
-  case AST_OP:                                                                     
+  case AST_OP:
     semantic(p->filsG);
     semantic(p->filsD);
-    p->codelen = p->filsG->codelen + p->filsD->codelen + 3;
+    p->codelen = p->filsG->codelen + p->filsD->codelen + 8;
     break;
-  case AST_AFF:
-    resoudre_var(p->id);
+  case AST_AFF: {
+    int est_global = resoudre_var(p->id);
     semantic(p->filsG);
-    p->codelen = p->filsG->codelen + 2;
+    p->codelen = p->filsG->codelen + (est_global ? 5 : 8);
     break;
-  case AST_ID:
-    resoudre_var(p->id);
-    p->codelen = 2;
+  }
+  case AST_ID: {
+    int est_global = resoudre_var(p->id);
+    p->codelen = est_global ? 7 : 10;
     break;
+  }
   case AST_NB:
-    p->codelen = 2;
+    p->codelen = 5;
     break;
   case AST_TQ:
     semantic(p->filsG);
     semantic(p->filsD);
-    p->codelen = 2 + p->filsG->codelen + p->filsD->codelen;
+    p->codelen = p->filsG->codelen + p->filsD->codelen + 8;
     break;
   case AST_PROG:
     ptr_main = ajouter_table(&liste,"MAIN",ts_main);
@@ -100,13 +116,16 @@ void semantic(ast* p)
   case AST_BLOC:
     semantic(p->filsG);
     semantic(p->filsD);
+    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
     break;
   case AST_CORPS:
     semantic(p->filsG);
     semantic(p->filsD);
+    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
     break;
   case AST_RETOUR:
     semantic(p->filsG);
+    p->codelen = (p->filsG ? p->filsG->codelen : 0) + 5;
     break;
   case AST_APPEL: {
     int idx = rechercher_id(p->id, ptr_global);
@@ -124,20 +143,26 @@ void semantic(ast* p)
       exit(1);
     }
     semantic(p->filsD);
+    p->codelen = (p->filsD ? p->filsD->codelen : 0) + 11 + (nb_args > 0 ? 3 : 0);
     break;
-  }  case AST_ARG:
+  }
+  case AST_ARG:
     semantic(p->filsG);
     semantic(p->filsD);
+    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
     break;
   case AST_LF:
     semantic(p->filsG);
     semantic(p->filsD);
+    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
     break;
   case AST_FONCT:{
     noeud_table *ancienne = ts_courant; //permet de gerer les fonction imbrique
     ts_courant = ajouter_table(&liste, p->id, NULL);
     semantic(p->filsG);
     semantic(p->filsD);
+    int nb_locales = p->filsD ? compter_locales_sem(p->filsD->filsG) : 0;
+    p->codelen = 20 + (nb_locales > 0 ? 3 : 0) + (p->filsD ? p->filsD->codelen : 0);
     ts_courant = ancienne;
     break;
   }//Tout l'intérieur d'un switch partage une seule portée par défaut sans { ... }
@@ -147,3 +172,7 @@ void semantic(ast* p)
     break;
   }
 }
+
+
+//regle simple : tout ce qui peut se trouver dans une boucle ou une fonction doit avoir un code len
+//les conditions ternaire servent car si global le nb d'instruction est different de local
