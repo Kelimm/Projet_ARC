@@ -7,17 +7,14 @@ int numligne = 0;
 int nb_params_courant = 0;
 noeud_table *ts_courante = NULL;
 noeud_table *ts_global = NULL;
-int est_global = 0;
+
+// table de symbole ne gere plus les valeurs elle sert juste a instancier les variables depuis l'ast dans la bonne table de symbole
+//toutes les variables sont stocké dans la pile et on retrouve leurs valeurs grace a la fonction offset qui part de l'adresse de depart des local
 
 #define REG_SP  1   /* Sommet de pile avant géré en C maintenant direct en adresse,choix fait apres probleme rencontreé sur le if/else */
 #define REG_RET 2   /* Valeur / adresse de retour */
 #define REG_FP  3   /* depart fonction dans pile */
 #define REG_TMP 4   /* Registre temporaire pour adressage indirect (@4) */
-
-static int compter_params(ast *p) {
-    if (p == NULL || p->type != AST_PARAM) return 0;
-    return 1 + compter_params(p->filsG);
-}
 
 static int compter_locales(ast *p) {
     if (p == NULL) return 0;
@@ -27,17 +24,17 @@ static int compter_locales(ast *p) {
 }
 
 //Le nombre retourné est le nombre de cases à ajouter (ou retirer) à FP pour tomber exactement sur la bonne variable dans la pile
-static int offset_var(const char *id, int *est_global) {
+static int offset_var(char *id, int *est_global) {
     int idx = -1;
 
-    if (ts_courante != NULL) {
+    if (ts_courante != NULL && ts_courante != ts_global) {
         idx = rechercher_id(id, ts_courante);
         if (idx != -1) {
             *est_global = 0;
-            if (idx <= nb_params_courant) { // si < c'est un param et pas une local car dans la table de la fonction on empile parametre avant variable local
-                return -2 - (nb_params_courant - idx); // -2 pour sauter FP et ancien FP neg donc on recule
+            if (idx < nb_params_courant) { // si < c'est un param et pas une local car dans la table de la fonction on empile parametre avant variable local
+                return -2 - (nb_params_courant - 1 - idx); // -2 pour sauter ancien FP (en FP) et addr_ret (en FP-1), neg donc on recule
             } else {
-                return idx - nb_params_courant; // pos donc on avance
+                return idx - nb_params_courant + 1; // pos donc on avance (+1 car idx commence à 0)
             }
         }
     }
@@ -46,7 +43,7 @@ static int offset_var(const char *id, int *est_global) {
         idx = rechercher_id(id, ts_global);
         if (idx != -1) {
             *est_global = 1;
-            return 4 + idx; // 4 car 4 rep reserve au depart
+            return 5 + idx; // 5 car 4 rep reserve au depart (1..4) et idx commence à 0
         }
     }
 
@@ -59,10 +56,6 @@ void codegen(ast *p)
   if (p == NULL){return;}
   switch(p->type)
     {
-    case AST_PROG:
-      codegen(p->filsG);
-      codegen(p->filsD);
-      break;
     case AST_OP:
       codegen(p->filsG);
       codegen(p->filsD);
@@ -106,7 +99,7 @@ void codegen(ast *p)
 	numligne += 4;
     }
     printf("STORE %d\nLOAD %d\nADD #1\nSTORE %d\nLOAD %d\nSTORE @%d\n",REG_TMP, REG_SP, REG_SP, REG_TMP, REG_SP);
-    numligne += 5;
+    numligne += 6;
     break;
     }
     case AST_AFF:{
@@ -148,16 +141,39 @@ void codegen(ast *p)
       codegen(p->filsD);
       break;
     case AST_INIT:
+      if (p->filsG != NULL) {
+        codegen(p->filsG);
+        int est_global = 0;
+        int off = offset_var(p->id, &est_global);
+        if (est_global) {
+          printf("LOAD @%d\nSTORE %d\n", REG_SP, off);
+          numligne += 2;
+        } else if (off < 0) {
+          printf("LOAD %d\nSUB #%d\nSTORE %d\nLOAD @%d\nSTORE @%d\n",
+                 REG_FP, -off, REG_TMP, REG_SP, REG_TMP);
+          numligne += 5;
+        } else {
+          printf("LOAD %d\nADD #%d\nSTORE %d\nLOAD @%d\nSTORE @%d\n",
+                 REG_FP, off, REG_TMP, REG_SP, REG_TMP);
+          numligne += 5;
+        }
+        printf("LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
+        numligne += 3;
+      }
       break;
     case AST_NB:
-      printf("LOAD %d \nADD #1 \nSTORE %d ",REG_SP,REG_SP);
-      printf("LOAD #%d \nSTORE %d\n",p->valeur,REG_SP);
+      printf("LOAD %d\nADD #1\nSTORE %d\n",REG_SP,REG_SP);
+      printf("LOAD #%d\nSTORE @%d\n",p->valeur,REG_SP);
       numligne += 5;
       break;
     case AST_TQ:{
       int num_d = numligne;
       codegen(p->filsG);
-      sommet_pile--;
+      // Sauvegarde de la condition, dépile, recharger pour JUMZ 
+      printf("LOAD @%d\nSTORE %d\n", REG_SP, REG_TMP);
+      printf("LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
+      printf("LOAD %d\n", REG_TMP);
+      numligne += 6;
       printf("JUMZ %d\n",numligne +  p->filsD->codelen + 2); //on enleve code len filsG car numligne le comte a cause du codgen dessus
       numligne ++;
       codegen(p->filsD);
@@ -165,6 +181,133 @@ void codegen(ast *p)
       numligne ++;
       break;
     }
+    case AST_FONCT:{
+      int init_ligne = numligne;
+      int dx_f = rechercher_id(p->id, ts_global);
+      ts_global->table[idx_f].val = numligne;
+      //sauvegarde du contexte pour les fonctions imbriqué
+      noeud_table* ts_save = ts_courante;
+      int nb_params_save = nb_params_courant;
+      
+      ts_courante = chercher_table(liste,p->id);
+      nb_params_courant = compter_params(p->filsG);
+      int nb_locales = p->filsD ? compter_locales(p->filsD->filsG) : 0;
+
+      //ancien FP
+      printf("LOAD %d\nADD #1\nSTORE %d\n", REG_SP, REG_SP);
+      printf("LOAD %d\nSTORE @%d\n", REG_FP, REG_SP);
+      numligne += 5;
+
+      //nouveau FP
+      printf("LOAD %d\nSTORE %d\n", REG_SP, REG_FP);
+      numligne += 2;
+
+      //incremente sommet pile au nombre de VAR local
+      if (nb_locales > 0) {
+        printf("LOAD %d\nADD #%d\nSTORE %d\n", REG_SP, nb_locales, REG_SP);
+        numligne += 3;
+      }
+      codegen(p->filsD);
+      
+      printf("LOAD %d\nSTORE %d\n", REG_FP, REG_SP);
+      printf("LOAD @%d\nSTORE %d\n", REG_SP, REG_FP); //Retour à l'ancien FP
+      printf("LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
+      numligne += 7;
+
+      //retour au main ou fonc dans fonc
+      printf("LOAD @%d\nSTORE %d\n", REG_SP, REG_TMP);
+      printf("LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
+      printf("JUMP @%d\n", REG_TMP);
+      numligne += 6;
+      
+      ts_courante = ts_save;
+      nb_params_courant = nb_params_save;
+      break;
+    }
+    case AST_RETOUR:
+      codegen(p->filsG);
+      printf("LOAD @%d\nSTORE %d\n",REG_SP,REG_RET);//on stock la valeur de retour dans repertoire 2
+      printf("LOAD %d\nSUB #1\nSTORE %d\n",REG_SP,REG_SP);
+      numligne += 5;
+      break;
+    case AST_LF_MAIN:
+      if (p->filsG != NULL) {
+	printf("JUMP %d\n", numligne + p->filsG->codelen + 1);
+	numligne++;
+	codegen(p->filsG);
+      }
+      codegen(p->filsD);
+      break;
+    case AST_LF:
+    case AST_CORPS:
+    case AST_BLOC:
+    case AST_ARG:
+      codegen(p->filsG);
+      codegen(p->filsD);
+      break;
+    case AST_APPEL:{
+      int idx = rechercher_id(p->id, ts_global);
+      int nb_args = ts_global->table[idx].taille;
+      int addr_fonct = ts_global->table[idx].val;
+
+      //Empiler les arguments
+      codegen(p->filsD);
+
+      // Empiler l'adresse de retour et sauter
+      int addr_ret = numligne + 6;
+      printf("LOAD %d\nADD #1\nSTORE %d\n", REG_SP, REG_SP);
+      printf("LOAD #%d\nSTORE @%d\n", addr_ret, REG_SP);
+      printf("JUMP %d\n", addr_fonct);
+      numligne += 6;
+
+      if (nb_args > 0) { //On depile les arguments car apres appel on en a plus besoin
+        printf("LOAD %d\nSUB #%d\nSTORE %d\n", REG_SP, nb_args, REG_SP);
+        numligne += 3;
+      }
+
+      //On empile la valeur de retour qui se trouve dans le repertoire 2
+      printf("LOAD %d\nADD #1\nSTORE %d\n", REG_SP, REG_SP);
+      printf("LOAD %d\nSTORE @%d\n", REG_RET, REG_SP);
+      numligne += 5;
+      break;
+    }
+    case AST_PROG: {
+      ts_global = chercher_table(liste, "GLOBAL");
+      ts_courante = ts_global; //la courante est globale pour l'instant
+      nb_params_courant = 0;
+
+      int base = 4 + compter_locales(p->filsG); //point de depart de la pile
+      printf("LOAD #%d\nSTORE %d\n", base, REG_SP);
+      printf("LOAD %d\nSTORE %d\n", REG_SP, REG_FP);
+      numligne += 4;
+
+      codegen(p->filsG);
+      codegen(p->filsD); 
+      break;
+    }
+    case AST_MAIN: {
+      ts_courante = chercher_table(liste, "MAIN");
+      nb_params_courant = 0;
+      int nb_locales = compter_locales(p->filsG);
+
+      // FP = SP pour retourner si appel fonction
+      printf("LOAD %d\nSTORE %d\n", REG_SP, REG_FP);
+      numligne += 2;
+
+      // Réserver les variables locales de main 
+      if (nb_locales > 0) {
+        printf("LOAD %d\nADD #%d\nSTORE %d\n", REG_SP, nb_locales, REG_SP);
+        numligne += 3;
+      }
+
+      codegen(p->filsG); // decls 
+      codegen(p->filsD); // instructions
+
+      printf("STOP\n"); 
+      numligne += 1;
+      break;
+   } 
+      
     }
 }
 

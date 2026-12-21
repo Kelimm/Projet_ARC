@@ -8,6 +8,7 @@
 #include"ast.h"
 
 void semantic(ast* p);
+int compter_params(ast *p);
 
 
 #endif

@@ -26,7 +26,7 @@ static void resoudre_var(char *id) {
   }
 }
 
-static int compter_params(ast *p){
+int compter_params(ast *p){
   if (p == NULL || p->type != AST_PARAM) return 0;
   return 1 + compter_params(p->filsG);
 }
