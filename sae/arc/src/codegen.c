@@ -3,15 +3,28 @@
 #include "ast.h"
 #include "tabsymb.h"
 #include "semantic.h"
-int sommet_pile = 16;
 int numligne = 0;
-noeud_table ts_courante;
-noeud_table ts_global;
+int nb_params_courant = 0;
+noeud_table *ts_courante = NULL;
+noeud_table *ts_global = NULL;
 int est_global = 0;
-#define REG_SP  1   /* Sommet de pile */
+
+#define REG_SP  1   /* Sommet de pile avant géré en C maintenant direct en adresse,choix fait apres probleme rencontreé sur le if/else */
 #define REG_RET 2   /* Valeur / adresse de retour */
 #define REG_FP  3   /* depart fonction dans pile */
 #define REG_TMP 4   /* Registre temporaire pour adressage indirect (@4) */
+
+static int compter_params(ast *p) {
+    if (p == NULL || p->type != AST_PARAM) return 0;
+    return 1 + compter_params(p->filsG);
+}
+
+static int compter_locales(ast *p) {
+    if (p == NULL) return 0;
+    if (p->type == AST_INIT) return 1;
+    if (p->type == AST_DECLA) return compter_locales(p->filsG) + compter_locales(p->filsD);
+    return 0;
+}
 
 //Le nombre retourné est le nombre de cases à ajouter (ou retirer) à FP pour tomber exactement sur la bonne variable dans la pile
 static int offset_var(const char *id, int *est_global) {
@@ -53,30 +66,52 @@ void codegen(ast *p)
     case AST_OP:
       codegen(p->filsG);
       codegen(p->filsD);
-      printf("LOAD %d \nADD %d \nSTORE %d\n",sommet_pile-2,sommet_pile-1,sommet_pile-2);
-      sommet_pile--;
+      printf("LOAD @%d\n", REG_SP);
+      printf("STORE %d\n", REG_TMP);
+      printf("LOAD %d\n", REG_SP);
+      printf("SUB #1\n");
+      printf("STORE %d\n", REG_SP);
+      numligne += 5;
+
+      printf("LOAD @%d\n", REG_SP);
+      switch (p->op) {
+        case '+': printf("ADD %d\n", REG_TMP); break;
+        case '-': printf("SUB %d\n", REG_TMP); break;
+        case '*': printf("MUL %d\n", REG_TMP); break;
+        case '/': printf("DIV %d\n", REG_TMP); break;
+        default:
+            fprintf(stderr, "Erreur codegen : opérateur inconnu '%c'\n", p->op);
+            exit(1);
+    }
+      printf("STORE @%d\n", REG_SP);
       numligne += 3;
       break;
     case AST_ID: {
-    int est_global = 0;
-    int off = offset_var(p->id, &est_global);
-    if (est_global) {
+      int est_global = 0;
+      int off = offset_var(p->id, &est_global);
+      if (est_global) {
         printf("LOAD %d\n", off);
+	numligne += 1;
     } else if (off < 0) {
         printf("LOAD 3\n");
         printf("SUB #%d\n", -off);
         printf("STORE 4\n");
         printf("LOAD @4\n");
+	numligne += 4;
     } else {
         printf("LOAD 3\n");
         printf("ADD #%d\n", off);
         printf("STORE 4\n");
         printf("LOAD @4\n");
+	numligne += 4;
     }
+    printf("STORE %d\nLOAD %d\nADD #1\nSTORE %d\nLOAD %d\nSTORE @%d\n",REG_TMP, REG_SP, REG_SP, REG_TMP, REG_SP);
+    numligne += 5;
     break;
     }
-    case AST_AFF:
+    case AST_AFF:{
       codegen(p->filsG);
+      int est_global = 0;
       int off = offset_var(p->id, &est_global);
       if (est_global) { //si var global
 	printf("LOAD @%d\n", REG_SP);
@@ -97,13 +132,13 @@ void codegen(ast *p)
         printf("STORE @4\n");
 	numligne += 5 ;
     }
-      SP = SP -1;
       //mise a jour sommet pile
       printf("LOAD %d\n", REG_SP);
       printf("SUB #1\n");
       printf("STORE %d\n", REG_SP);
       numligne += 3 ;
       break;
+    }
     case AST_LI:
       codegen(p->filsG);
       codegen(p->filsD);
@@ -115,10 +150,11 @@ void codegen(ast *p)
     case AST_INIT:
       break;
     case AST_NB:
-      printf("LOAD #%d \nSTORE %d\n",p->valeur,sommet_pile++);
-      numligne += 2;
+      printf("LOAD %d \nADD #1 \nSTORE %d ",REG_SP,REG_SP);
+      printf("LOAD #%d \nSTORE %d\n",p->valeur,REG_SP);
+      numligne += 5;
       break;
-    case AST_TQ:
+    case AST_TQ:{
       int num_d = numligne;
       codegen(p->filsG);
       sommet_pile--;
@@ -128,6 +164,7 @@ void codegen(ast *p)
       printf("JUMP %d\n",num_d);
       numligne ++;
       break;
+    }
     }
 }
 
