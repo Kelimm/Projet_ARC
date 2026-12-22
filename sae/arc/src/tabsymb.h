@@ -17,7 +17,9 @@ typedef struct identificateur {
     int val;
     int taille;
 } identificateur;
-typedef identificateur table_symbole[16];
+#define TAILLE_TABLE 64
+
+typedef identificateur table_symbole[TAILLE_TABLE];
 
 typedef struct noeud_table {
     char nom[32];//GLOBAL MAIN ou nom de fonction

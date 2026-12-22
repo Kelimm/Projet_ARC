@@ -485,7 +485,7 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  8
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   84
+#define YYLAST   82
 
 /* YYNTOKENS -- Number of terminals.  */
 #define YYNTOKENS  24
@@ -494,7 +494,7 @@ union yyalloc
 /* YYNRULES -- Number of rules.  */
 #define YYNRULES  36
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  77
+#define YYNSTATES  75
 
 /* YYMAXUTOK -- Last valid token kind.  */
 #define YYMAXUTOK   268
@@ -542,12 +542,12 @@ static const yytype_int8 yytranslate[] =
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
-static const yytype_uint8 yyrline[] =
+static const yytype_int8 yyrline[] =
 {
-       0,    45,    45,    48,    49,    53,    55,    59,    68,    69,
-      70,    73,    74,    75,    78,    87,    88,    91,    94,    95,
-      98,    99,   102,   103,   106,   107,   115,   118,   119,   120,
-     121,   122,   123,   124,   125,   126,   129
+       0,    45,    45,    48,    49,    52,    54,    57,    66,    67,
+      68,    71,    72,    73,    76,    85,    86,    89,    92,    93,
+      96,    97,   100,   101,   104,   105,   113,   116,   117,   118,
+     119,   120,   121,   122,   123,   124,   127
 };
 #endif
 
@@ -576,7 +576,7 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-51)
+#define YYPACT_NINF (-50)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
@@ -590,14 +590,14 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int8 yypact[] =
 {
-       3,    -1,    30,    21,     3,    29,    38,    22,   -51,    58,
-      52,   -51,   -51,     1,   -51,    -1,    45,    -2,   -51,   -51,
-     -51,    46,     1,    40,   -51,    63,    48,     1,    32,     1,
-       1,     1,     1,     1,    47,    49,    50,    51,    23,   -51,
-      -5,    -5,   -51,   -51,   -51,    63,     3,     3,   -51,     1,
-     -51,    64,     3,    65,   -51,    25,   -51,    25,    61,     1,
-      66,    25,   -51,    53,    67,     1,     8,     1,   -51,   -51,
-     -51,    40,    25,    18,    70,   -51,   -51
+      24,    -2,    31,   -50,    24,    28,    20,    23,   -50,    44,
+     -50,     0,   -50,    -2,    -3,   -50,   -50,   -50,    34,     0,
+      43,   -50,    36,    45,     0,    32,     0,     0,     0,     0,
+       0,    60,    47,    48,    22,   -50,    -6,    -6,   -50,   -50,
+     -50,    49,    51,    24,   -50,     0,    60,    24,    57,    24,
+     -50,   -50,    61,     1,   -50,     1,    59,     0,    64,     1,
+     -50,    52,    65,     0,     7,   -50,   -50,   -50,     0,    43,
+       1,    17,    68,   -50,   -50
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -605,28 +605,28 @@ static const yytype_int8 yypact[] =
    means the default is an error.  */
 static const yytype_int8 yydefact[] =
 {
-       0,     0,     0,     0,     4,    20,     0,    18,     1,     0,
-       0,     6,     3,     0,    17,     0,     0,     0,     5,     2,
-      27,    29,     0,    21,    19,    10,     0,    13,     0,     0,
-       0,     0,     0,     0,     9,     0,     0,     0,    12,    35,
-      30,    32,    31,    33,    34,    10,     0,     0,    28,    13,
-       8,     0,    16,     0,    11,     0,    15,     0,     0,     0,
-       0,    23,    25,     0,     0,     0,     0,     0,    22,    24,
-      14,    36,     0,     0,     0,     7,    26
+       4,     0,     0,     6,     4,    20,     0,    18,     1,     0,
+       3,     0,    17,     0,     0,     5,     2,    27,    29,     0,
+      21,    19,     0,     0,    13,     0,     0,     0,     0,     0,
+       0,    10,     0,     0,    12,    35,    30,    32,    31,    33,
+      34,     9,     0,    16,    28,    13,    10,    16,     0,    16,
+      11,     8,     0,    23,    15,    23,     0,     0,     0,    23,
+      25,     0,     0,     0,     0,    14,    22,    24,     0,    36,
+      23,     0,     0,     7,    26
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int8 yypgoto[] =
 {
-     -51,   -51,    76,   -51,    71,    37,    34,   -51,   -46,    60,
-      69,   -51,   -50,   -51,   -51,   -13,   -51
+     -50,   -50,    73,   -50,   -50,    33,    35,   -50,   -19,    63,
+      69,   -50,   -49,   -50,   -50,   -11,   -50
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_int8 yydefgoto[] =
 {
-       0,     2,     3,    10,    11,    35,    37,    19,    51,    52,
-       6,     7,    60,    61,    62,    38,    63
+       0,     2,     3,     9,    15,    42,    33,    16,    48,    49,
+       6,     7,    58,    59,    60,    34,    61
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -634,42 +634,42 @@ static const yytype_int8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int8 yytable[] =
 {
-      23,    53,    16,     5,    20,    21,    56,    64,     1,    28,
-      26,    68,    31,    32,    33,    72,    40,    41,    42,    43,
-      44,    22,    74,    29,    30,    31,    32,    33,    75,    58,
-       8,    59,     9,    29,    30,    31,    32,    33,    29,    30,
-      31,    32,    33,    13,    15,    49,    66,    29,    30,    31,
-      32,    33,    71,    39,    73,    29,    30,    31,    32,    33,
-       4,    14,    16,    17,     4,    25,    27,    34,    36,    45,
-      46,    47,    48,    55,    57,    65,    69,    70,    76,    67,
-      12,    18,    50,    54,    24
+      20,    22,     5,    17,    18,    56,    62,    57,    25,    23,
+      66,    28,    29,    30,    70,    36,    37,    38,    39,    40,
+      19,    72,    26,    27,    28,    29,    30,    73,    52,     1,
+      54,     8,    26,    27,    28,    29,    30,    26,    27,    28,
+      29,    30,    11,    12,    45,    13,    64,    26,    27,    28,
+      29,    30,    69,    35,    24,    14,    31,    71,    26,    27,
+      28,    29,    30,     4,    41,    32,    53,     4,    43,    44,
+      55,    46,    47,    63,    65,    67,    74,    10,    68,    51,
+      50,     0,    21
 };
 
 static const yytype_int8 yycheck[] =
 {
-      13,    47,     4,     4,     3,     4,    52,    57,     5,    22,
-      12,    61,    17,    18,    19,     7,    29,    30,    31,    32,
-      33,    20,    72,    15,    16,    17,    18,    19,    10,     4,
-       0,     6,    11,    15,    16,    17,    18,    19,    15,    16,
-      17,    18,    19,    14,    22,    22,    59,    15,    16,    17,
-      18,    19,    65,    21,    67,    15,    16,    17,    18,    19,
-       0,    23,     4,    11,     4,    20,    20,     4,    20,    22,
-      21,    21,    21,     9,     9,    14,    23,    10,     8,    13,
-       4,    10,    45,    49,    15
+      11,     4,     4,     3,     4,     4,    55,     6,    19,    12,
+      59,    17,    18,    19,     7,    26,    27,    28,    29,    30,
+      20,    70,    15,    16,    17,    18,    19,    10,    47,     5,
+      49,     0,    15,    16,    17,    18,    19,    15,    16,    17,
+      18,    19,    14,    23,    22,    22,    57,    15,    16,    17,
+      18,    19,    63,    21,    20,    11,    20,    68,    15,    16,
+      17,    18,    19,     0,     4,    20,     9,     4,    21,    21,
+       9,    22,    21,    14,    10,    23,     8,     4,    13,    46,
+      45,    -1,    13
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
    state STATE-NUM.  */
 static const yytype_int8 yystos[] =
 {
-       0,     5,    25,    26,    33,     4,    34,    35,     0,    11,
-      27,    28,    26,    14,    23,    22,     4,    11,    28,    31,
-       3,     4,    20,    39,    34,    20,    12,    20,    39,    15,
-      16,    17,    18,    19,     4,    29,    20,    30,    39,    21,
-      39,    39,    39,    39,    39,    22,    21,    21,    21,    22,
-      29,    32,    33,    32,    30,     9,    32,     9,     4,     6,
-      36,    37,    38,    40,    36,    14,    39,    13,    36,    23,
-      10,    39,     7,    39,    36,    10,     8
+       0,     5,    25,    26,    33,     4,    34,    35,     0,    27,
+      26,    14,    23,    22,    11,    28,    31,     3,     4,    20,
+      39,    34,     4,    12,    20,    39,    15,    16,    17,    18,
+      19,    20,    20,    30,    39,    21,    39,    39,    39,    39,
+      39,     4,    29,    21,    21,    22,    22,    21,    32,    33,
+      30,    29,    32,     9,    32,     9,     4,     6,    36,    37,
+      38,    40,    36,    14,    39,    10,    36,    23,    13,    39,
+       7,    39,    36,    10,     8
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
@@ -684,9 +684,9 @@ static const yytype_int8 yyr1[] =
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr2[] =
 {
-       0,     2,     3,     2,     1,     2,     1,    11,     3,     1,
-       0,     3,     1,     0,     8,     2,     1,     3,     1,     3,
-       1,     3,     2,     1,     2,     1,     5,     1,     4,     1,
+       0,     2,     3,     2,     0,     2,     0,    11,     3,     1,
+       0,     3,     1,     0,     8,     2,     0,     3,     1,     3,
+       1,     3,     2,     0,     2,     1,     5,     1,     4,     1,
        3,     3,     3,     3,     3,     3,     3
 };
 
@@ -1497,200 +1497,200 @@ yyreduce:
 #line 1498 "src/parser.c"
     break;
 
-  case 4: /* ListeDeclaG: Declaration  */
+  case 4: /* ListeDeclaG: %empty  */
 #line 49 "src/parser.y"
-              { (yyval.ptr) = CreerNoeudListeInit((yyvsp[0].ptr),NULL); }
+  { (yyval.ptr) = NULL; }
 #line 1504 "src/parser.c"
     break;
 
   case 5: /* ListeFonction: ListeFonction Fonction  */
-#line 53 "src/parser.y"
+#line 52 "src/parser.y"
                                       { (yyval.ptr) = CreerNoeudLF((yyvsp[-1].ptr),(yyvsp[0].ptr));}
 #line 1510 "src/parser.c"
     break;
 
-  case 6: /* ListeFonction: Fonction  */
-#line 55 "src/parser.y"
-           {(yyval.ptr) = CreerNoeudLF(NULL,(yyvsp[0].ptr));}
+  case 6: /* ListeFonction: %empty  */
+#line 54 "src/parser.y"
+  { (yyval.ptr) = NULL; }
 #line 1516 "src/parser.c"
     break;
 
   case 7: /* Fonction: ALGO ID '(' Parametre ')' Liste_Declaration DEBUT Liste_Instruction RETOUR EXP FIN  */
-#line 65 "src/parser.y"
+#line 63 "src/parser.y"
 { (yyval.ptr) = CreerNoeudFonction((yyvsp[-9].id),(yyvsp[-7].ptr),(yyvsp[-5].ptr),(yyvsp[-3].ptr),(yyvsp[-1].ptr)); }
 #line 1522 "src/parser.c"
     break;
 
   case 8: /* Parametre: ID ',' Parametre  */
-#line 68 "src/parser.y"
+#line 66 "src/parser.y"
                              { (yyval.ptr) = CreerNoeudParam((yyvsp[-2].id),(yyvsp[0].ptr)); }
 #line 1528 "src/parser.c"
     break;
 
   case 9: /* Parametre: ID  */
-#line 69 "src/parser.y"
+#line 67 "src/parser.y"
      { (yyval.ptr) = CreerNoeudParam((yyvsp[0].id),NULL); }
 #line 1534 "src/parser.c"
     break;
 
   case 10: /* Parametre: %empty  */
-#line 70 "src/parser.y"
+#line 68 "src/parser.y"
   { (yyval.ptr) = NULL;}
 #line 1540 "src/parser.c"
     break;
 
   case 11: /* ListeArgument: EXP ',' ListeArgument  */
-#line 73 "src/parser.y"
+#line 71 "src/parser.y"
                                       { (yyval.ptr) = CreerNoeudArg((yyvsp[-2].ptr),(yyvsp[0].ptr)); }
 #line 1546 "src/parser.c"
     break;
 
   case 12: /* ListeArgument: EXP  */
-#line 74 "src/parser.y"
+#line 72 "src/parser.y"
       { (yyval.ptr) = CreerNoeudArg((yyvsp[0].ptr),NULL);}
 #line 1552 "src/parser.c"
     break;
 
   case 13: /* ListeArgument: %empty  */
-#line 75 "src/parser.y"
+#line 73 "src/parser.y"
   { (yyval.ptr) = NULL;}
 #line 1558 "src/parser.c"
     break;
 
   case 14: /* ProgMAIN: ALGO MAIN '(' ')' Liste_Declaration DEBUT Liste_Instruction FIN  */
-#line 83 "src/parser.y"
+#line 81 "src/parser.y"
 {(yyval.ptr) = CreerNoeudMain((yyvsp[-3].ptr),(yyvsp[-1].ptr));}
 #line 1564 "src/parser.c"
     break;
 
   case 15: /* Liste_Declaration: Declaration Liste_Declaration  */
-#line 87 "src/parser.y"
+#line 85 "src/parser.y"
                                                 {(yyval.ptr) = CreerNoeudListeInit((yyvsp[-1].ptr),(yyvsp[0].ptr));}
 #line 1570 "src/parser.c"
     break;
 
-  case 16: /* Liste_Declaration: Declaration  */
-#line 88 "src/parser.y"
-             {(yyval.ptr) = CreerNoeudListeInit((yyvsp[0].ptr),NULL);}
+  case 16: /* Liste_Declaration: %empty  */
+#line 86 "src/parser.y"
+  { (yyval.ptr) = NULL; }
 #line 1576 "src/parser.c"
     break;
 
   case 17: /* Declaration: VAR Liste_Initialisation ';'  */
-#line 91 "src/parser.y"
+#line 89 "src/parser.y"
                                          {(yyval.ptr) = (yyvsp[-1].ptr);}
 #line 1582 "src/parser.c"
     break;
 
   case 18: /* Liste_Initialisation: Initialisation  */
-#line 94 "src/parser.y"
+#line 92 "src/parser.y"
                                       { (yyval.ptr) = CreerNoeudListeInit((yyvsp[0].ptr),NULL); }
 #line 1588 "src/parser.c"
     break;
 
   case 19: /* Liste_Initialisation: Initialisation ',' Liste_Initialisation  */
-#line 95 "src/parser.y"
+#line 93 "src/parser.y"
                                           { (yyval.ptr) = CreerNoeudListeInit((yyvsp[-2].ptr),(yyvsp[0].ptr));}
 #line 1594 "src/parser.c"
     break;
 
   case 20: /* Initialisation: ID  */
-#line 98 "src/parser.y"
+#line 96 "src/parser.y"
                     {(yyval.ptr) = CreerNoeudInitialisation((yyvsp[0].id),NULL);}
 #line 1600 "src/parser.c"
     break;
 
   case 21: /* Initialisation: ID '=' EXP  */
-#line 99 "src/parser.y"
+#line 97 "src/parser.y"
              {(yyval.ptr) = CreerNoeudInitialisation((yyvsp[-2].id),(yyvsp[0].ptr));}
 #line 1606 "src/parser.c"
     break;
 
   case 22: /* Liste_Instruction: Instruction Liste_Instruction  */
-#line 102 "src/parser.y"
+#line 100 "src/parser.y"
                                                   {(yyval.ptr) = CreerNoeudLI((yyvsp[-1].ptr),(yyvsp[0].ptr));}
 #line 1612 "src/parser.c"
     break;
 
-  case 23: /* Liste_Instruction: Instruction  */
-#line 103 "src/parser.y"
-              {(yyval.ptr) = CreerNoeudLI((yyvsp[0].ptr),NULL);}
+  case 23: /* Liste_Instruction: %empty  */
+#line 101 "src/parser.y"
+  { (yyval.ptr) = NULL; }
 #line 1618 "src/parser.c"
     break;
 
   case 24: /* Instruction: AFF ';'  */
-#line 106 "src/parser.y"
+#line 104 "src/parser.y"
                      {(yyval.ptr) = (yyvsp[-1].ptr);}
 #line 1624 "src/parser.c"
     break;
 
   case 25: /* Instruction: TANTQUE  */
-#line 107 "src/parser.y"
+#line 105 "src/parser.y"
           {(yyval.ptr) = (yyvsp[0].ptr);}
 #line 1630 "src/parser.c"
     break;
 
   case 26: /* TANTQUE: TQ EXP FAIRE Liste_Instruction FTQ  */
-#line 115 "src/parser.y"
+#line 113 "src/parser.y"
                                              {(yyval.ptr) = CreerNoeudTQ((yyvsp[-3].ptr),(yyvsp[-1].ptr));}
 #line 1636 "src/parser.c"
     break;
 
   case 27: /* EXP: NB  */
-#line 118 "src/parser.y"
+#line 116 "src/parser.y"
          {(yyval.ptr) = CreerFeuilleNB((yyvsp[0].nb));}
 #line 1642 "src/parser.c"
     break;
 
   case 28: /* EXP: ID '(' ListeArgument ')'  */
-#line 119 "src/parser.y"
+#line 117 "src/parser.y"
                         {(yyval.ptr) = CreerNoeudAppel((yyvsp[-3].id),(yyvsp[-1].ptr));}
 #line 1648 "src/parser.c"
     break;
 
   case 29: /* EXP: ID  */
-#line 120 "src/parser.y"
+#line 118 "src/parser.y"
      { (yyval.ptr) = CreerFeuilleID((yyvsp[0].id));}
 #line 1654 "src/parser.c"
     break;
 
   case 30: /* EXP: EXP '+' EXP  */
-#line 121 "src/parser.y"
+#line 119 "src/parser.y"
               {(yyval.ptr) = CreerNoeud('+',(yyvsp[-2].ptr),(yyvsp[0].ptr));}
 #line 1660 "src/parser.c"
     break;
 
   case 31: /* EXP: EXP '*' EXP  */
-#line 122 "src/parser.y"
+#line 120 "src/parser.y"
               {(yyval.ptr) = CreerNoeud('*',(yyvsp[-2].ptr),(yyvsp[0].ptr));}
 #line 1666 "src/parser.c"
     break;
 
   case 32: /* EXP: EXP '-' EXP  */
-#line 123 "src/parser.y"
+#line 121 "src/parser.y"
               {(yyval.ptr) = CreerNoeud('-',(yyvsp[-2].ptr),(yyvsp[0].ptr));}
 #line 1672 "src/parser.c"
     break;
 
   case 33: /* EXP: EXP '/' EXP  */
-#line 124 "src/parser.y"
+#line 122 "src/parser.y"
               {(yyval.ptr) = CreerNoeud('/',(yyvsp[-2].ptr),(yyvsp[0].ptr));}
 #line 1678 "src/parser.c"
     break;
 
   case 34: /* EXP: EXP '%' EXP  */
-#line 125 "src/parser.y"
+#line 123 "src/parser.y"
               {(yyval.ptr) = CreerNoeud('%',(yyvsp[-2].ptr),(yyvsp[0].ptr));}
 #line 1684 "src/parser.c"
     break;
 
   case 35: /* EXP: '(' EXP ')'  */
-#line 126 "src/parser.y"
+#line 124 "src/parser.y"
             {(yyval.ptr) = (yyvsp[-1].ptr);}
 #line 1690 "src/parser.c"
     break;
 
   case 36: /* AFF: ID '=' EXP  */
-#line 129 "src/parser.y"
+#line 127 "src/parser.y"
                  {(yyval.ptr) = CreerNoeudAFF('=',(yyvsp[0].ptr),(yyvsp[-2].id));}
 #line 1696 "src/parser.c"
     break;
@@ -1925,7 +1925,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 133 "src/parser.y"
+#line 131 "src/parser.y"
 
 
 int main( int argc, char * argv[] ) {

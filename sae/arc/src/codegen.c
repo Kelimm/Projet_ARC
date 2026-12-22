@@ -18,6 +18,19 @@ noeud_table *ts_global = NULL;
 #define REG_FP  3   /* depart fonction dans pile */
 #define REG_TMP 4   /* Registre temporaire pour adressage indirect (@4) */
 
+static int calculer_adresses_fonctions(ast *p, int addr) {
+    if (p == NULL) return addr;
+    if (p->type == AST_LF) {
+        addr = calculer_adresses_fonctions(p->filsG, addr);
+        return calculer_adresses_fonctions(p->filsD, addr);
+    } else if (p->type == AST_FONCT) {
+        int idx = rechercher_id(p->id, ts_global);
+        ts_global->table[idx].val = addr;
+        return addr + p->codelen;
+    }
+    return addr;
+}
+
 static int compter_locales(ast *p) {
     if (p == NULL) return 0;
     if (p->type == AST_INIT) return 1;
@@ -177,7 +190,7 @@ void codegen(ast *p)
       printf("LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
       printf("LOAD %d\n", REG_TMP);
       numligne += 6;
-      printf("JUMZ %d\n",numligne +  p->filsD->codelen + 2); 
+      printf("JUMZ %d\n", numligne + (p->filsD ? p->filsD->codelen : 0) + 2); 
       numligne ++;
       codegen(p->filsD);
       printf("JUMP %d\n",num_d);
@@ -186,7 +199,11 @@ void codegen(ast *p)
     }
     case AST_FONCT:{
       int dx_f = rechercher_id(p->id, ts_global);
-      ts_global->table[dx_f].val = numligne;
+      if (ts_global->table[dx_f].val != numligne) {
+        fprintf(stderr, "Erreur interne codegen : adresse de '%s' attendue %d, obtenue %d\n",
+                p->id, ts_global->table[dx_f].val, numligne);
+        exit(1);
+      }
       //sauvegarde du contexte pour les fonctions imbriqué
       noeud_table* ts_save = ts_courante;
       int nb_params_save = nb_params_courant;
@@ -277,6 +294,11 @@ void codegen(ast *p)
       ts_global = chercher_table(liste, "GLOBAL");
       ts_courante = ts_global; //la courante est globale pour l'instant
       nb_params_courant = 0;
+
+      int addr_fonctions = 4 + (p->filsG ? p->filsG->codelen : 0) + 1; //calcul du point de depart de chaque fonction pour pouvoir appeler des fonctions definis plus bas car avant cela nous faisait un JUMP 0 car pas encore traité
+      if (p->filsD != NULL && p->filsD->filsG != NULL) {
+        calculer_adresses_fonctions(p->filsD->filsG, addr_fonctions);
+      }
 
       int base = 4 + compter_locales(p->filsG); //point de depart de la pile
       printf("LOAD #%d\nSTORE %d\n", base, REG_SP);

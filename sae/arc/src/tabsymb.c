@@ -6,30 +6,23 @@
 noeud_table *liste = NULL;
 
 void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n){
-  int i = 0;
-  int check = 0;
-  for(i=1;i<n->limite_table;i++){
-    if(strcmp(id,n->table[i].id)== 0)
-      {
-	check = 1;
-	printf("variable deja declare dans la table %4s\n", n->table[i].id);
-	break;
-      }
-    }
-  if(check == 0)
-    {
-      if(n->limite_table >= 16){                                                      
-        fprintf(stderr, "erreur semantique: table des symboles pleine\n");           
-        exit(1);                                                                     
-      }    
-      strcpy(n->table[n->limite_table].id,id);
-      n->table[n->limite_table].type = type;
-      n->table[n->limite_table].taille = taille;
-      n->table[n->limite_table].index = n->limite_table;
-      ++n->limite_table ;
-      printf("ajouté dans la table en index %d : %3s\n",n->table[n->limite_table-1].index,n->table[n->limite_table-1].id);
+  for(int i=1;i<n->limite_table;i++){
+    if(strcmp(id,n->table[i].id)== 0){
+      fprintf(stderr, "erreur semantique: '%s' deja declare dans la table %s\n", id, n->nom);
+      exit(1);
     }
   }
+  if(n->limite_table >= TAILLE_TABLE){
+    fprintf(stderr, "erreur semantique: table des symboles pleine\n");
+    exit(1);
+  }
+  strcpy(n->table[n->limite_table].id,id);
+  n->table[n->limite_table].type = type;
+  n->table[n->limite_table].taille = taille;
+  n->table[n->limite_table].index = n->limite_table;
+  ++n->limite_table ;
+  printf("ajouté dans la table en index %d : %3s\n",n->table[n->limite_table-1].index,n->table[n->limite_table-1].id);
+}
   
   
 int rechercher_id(char *id, noeud_table *n) {                                                     
@@ -65,7 +58,7 @@ noeud_table *ajouter_table(noeud_table **liste, const char *nom, identificateur 
     nouveau->table = tab_statique;
   }
   else {
-    nouveau->table = calloc(16, sizeof(identificateur)); //si c'est une table de fonction afin de creer le nombre de table de symbole correspondant au nombre de fonction
+    nouveau->table = calloc(TAILLE_TABLE, sizeof(identificateur)); //si c'est une table de fonction afin de creer le nombre de table de symbole correspondant au nombre de fonction
     if (nouveau->table == NULL) {
       perror("calloc");
       exit(1);

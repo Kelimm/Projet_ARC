@@ -46,14 +46,12 @@ PROG : ListeDeclaG ListeFonction ProgMAIN {arbre = CreerProg($1,$2,$3);}
 ;
 
 ListeDeclaG : Declaration ListeDeclaG {$$ = CreerNoeudListeInit($1,$2); }
-| Declaration { $$ = CreerNoeudListeInit($1,NULL); }
-
+| { $$ = NULL; }
 ;
 
 ListeFonction : ListeFonction Fonction{ $$ = CreerNoeudLF($1,$2);}
 		//afin d'empecher l'hesitation du parser 
-| Fonction {$$ = CreerNoeudLF(NULL,$1);}
-
+| { $$ = NULL; }
 ;
 
 Fonction : ALGO ID'('Parametre')'
@@ -85,7 +83,7 @@ ProgMAIN: ALGO MAIN'('')'
 ;
 
 Liste_Declaration: Declaration Liste_Declaration{$$ = CreerNoeudListeInit($1,$2);}
-|Declaration {$$ = CreerNoeudListeInit($1,NULL);}
+| { $$ = NULL; }
 ;
 
 Declaration : VAR Liste_Initialisation';'{$$ = $2;}
@@ -100,7 +98,7 @@ Initialisation : ID {$$ = CreerNoeudInitialisation($1,NULL);}
 ;
 
 Liste_Instruction: Instruction  Liste_Instruction {$$ = CreerNoeudLI($1,$2);}
-| Instruction {$$ = CreerNoeudLI($1,NULL);}
+| { $$ = NULL; }
 ;
 
 Instruction : AFF';' {$$ = $1;}

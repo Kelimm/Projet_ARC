@@ -2,6 +2,7 @@
 #include<stdlib.h>
 #include"ast.h"
 #include"tabsymb.h"
+#include"semantic.h"
 
 static table_symbole ts_global;
 static table_symbole ts_main;
@@ -94,7 +95,7 @@ void semantic(ast* p)
   case AST_TQ:
     semantic(p->filsG);
     semantic(p->filsD);
-    p->codelen = p->filsG->codelen + p->filsD->codelen + 8;
+    p->codelen = p->filsG->codelen + (p->filsD ? p->filsD->codelen : 0) + 8;
     break;
   case AST_PROG:
     ptr_main = ajouter_table(&liste,"MAIN",ts_main);
