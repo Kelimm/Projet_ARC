@@ -45,7 +45,12 @@ IDENT           [a-zA-Z][a-zA-Z0-9]*
 "FIN"   {return FIN;}
 "ALGO"  {return ALGO;}
 "MAIN"  {return MAIN;}
-
+"==" {return EGAL;}
+"!=" {return DIFF;}
+"<=" {return INFEG;}
+">=" {return SUPEG;}
+"<" {return INF;}
+">" {return SUP;}
 
 [+*%/=();,-]     { return yytext[0];}
 {IDENT}         { strcpy(yylval.id,yytext);return ID;}

@@ -5,12 +5,13 @@ static void PrintOP(ast *p, char* indent);
 static void PrintID(ast *p, char *indent);
 static void PrintAFF(ast *p, char *indent);
 static void PrintListeI(ast *p, char* indent);
+static void PrintComp(ast* p, char* indent);
 
 ast * InitNoeud(){
   ast * p;
   if (( p = malloc(sizeof(ast))) == NULL) {	
     ErrorAst("echec allocation mémoire");
-  } else {				
+  } else {
     p->type = 0;
     p->type_str[0] = '\0';
     p->valeur = 0;
@@ -19,6 +20,7 @@ ast * InitNoeud(){
     p->filsD = NULL;
     p->id[0] = '\0';
     p->codelen = 0;
+    p->comp[0] = '\0';
   }
   return p;
 }
@@ -197,6 +199,17 @@ ast* CreerNoeudAppel(char* id, ast* args){
   return p;
 }
 
+ast* CreerNoeudComp(char* comp, ast* p1, ast* p2){
+  ast* p = InitNoeud();
+  p->type = AST_COMP;
+  strcpy(p->type_str, "COMP");
+  strcpy(p->comp, comp);
+  p->filsG = p1;
+  p->filsD = p2;
+  return p;
+}
+
+
 int indentation = -1;
 void PrintAst(ast * p){
   if (p == NULL) return;
@@ -260,6 +273,11 @@ void PrintAst(ast * p){
     PrintID(p, indent);
     PrintAst(p->filsD);
     break;
+  case AST_COMP:
+    PrintComp(p, indent);
+    PrintAst(p->filsG);
+    PrintAst(p->filsD);
+    break;
   default:
     fprintf(stderr,"[Erreur] type <%d>: %s non reconnu\n",p->type,p->type_str);
     break;
@@ -301,8 +319,7 @@ static void PrintAFF(ast *p, char* indent)
   printf("%s" BKG_GRAY TXT_BOLD           "Adresse:" TXT_NULL BKG_GRAY  "%20p" TXT_NULL "\n" ,indent, p);
   printf("%s" TXT_BOLD BKG_GREEN  TXT_BLUE "Operateur:  " TXT_NULL BKG_GREEN "%20c" TXT_NULL "\n", indent,  p->op);
   printf("%s" BKG_GRAY TXT_BOLD           "filsG:" TXT_NULL BKG_GRAY  "%20p" TXT_NULL "\n" ,indent, p->filsG);
-;
- printf("%s" TXT_BOLD BKG_GREEN  TXT_BLUE "filsD:  " TXT_NULL BKG_GREEN "%20s" TXT_NULL "\n", indent,  p->id);
+  printf("%s" TXT_BOLD BKG_GREEN  TXT_BLUE "filsD:  " TXT_NULL BKG_GREEN "%20s" TXT_NULL "\n", indent,  p->id);
 
 }
 
@@ -314,3 +331,12 @@ static void PrintListeI(ast *p, char* indent)
   PrintAst(p->filsD);
 
 }
+
+static void PrintComp(ast *p, char* indent) {
+  printf("%s" TXT_BOLD BKG_GREEN  TXT_BLUE "Noeud:  " TXT_NULL BKG_GREEN "%20s" TXT_NULL "\n", indent,  p->type_str);
+  printf("%s" BKG_GRAY TXT_BOLD           "Adresse:" TXT_NULL BKG_GRAY  "%20p" TXT_NULL "\n" ,indent, p);
+  printf("%s" TXT_BOLD BKG_GREEN  TXT_BLUE "Comparateur:  " TXT_NULL BKG_GREEN "%20s" TXT_NULL "\n", indent,  p->comp);
+  printf("%s" BKG_GRAY TXT_BOLD           "filsG:" TXT_NULL BKG_GRAY  "%20p" TXT_NULL "\n" ,indent, p->filsG);
+ printf("%s" TXT_BOLD BKG_GREEN  TXT_BLUE "filsD:  " TXT_NULL BKG_GREEN "%20p" TXT_NULL "\n", indent,  p->filsD);
+}
+

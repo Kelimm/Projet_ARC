@@ -171,6 +171,12 @@ void semantic(ast* p)
     check_existence(p->id,ENTIER,1,ts_courant);
     semantic(p->filsG);
     break;
+
+  case AST_COMP:
+    semantic(p->filsG);
+    semantic(p->filsD);
+    p->codelen = p->filsG->codelen + p->filsD->codelen + 12;
+    break;
   }
 }
 

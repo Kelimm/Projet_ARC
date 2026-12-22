@@ -29,12 +29,13 @@
 %token <nb> NB
 %token <id> ID
 %token VAR TQ FAIRE FTQ DEBUT FIN ALGO MAIN RETOUR 
-
+%token EGAL "==" DIFF "!=" INF "<" SUP ">" INFEG "<=" SUPEG ">="
 //type que prendre exp
 %type <ptr> EXP AFF Instruction Liste_Instruction Liste_Declaration Declaration Liste_Initialisation Initialisation TANTQUE ListeDeclaG
 %type <ptr> ListeFonction Fonction Parametre ListeArgument ProgMAIN PROG
 
 %right '='
+%left "==" "!=" "<" ">" "<=" ">="
 %left '+''-'
 %left '*''/''%'
 
@@ -122,6 +123,12 @@ EXP : NB {$$ = CreerFeuilleNB($1);}
 | EXP '/' EXP {$$ = CreerNoeud('/',$1,$3);}
 | EXP '%' EXP {$$ = CreerNoeud('%',$1,$3);}
 | '('EXP')' {$$ = $2;}
+| EXP "==" EXP {$$ = CreerNoeudComp("==", $1, $3);}
+| EXP "!=" EXP {$$ = CreerNoeudComp("!=", $1, $3);}
+| EXP "<" EXP {$$ = CreerNoeudComp("<", $1, $3);}
+| EXP ">" EXP {$$ = CreerNoeudComp(">", $1, $3);}
+| EXP "<=" EXP {$$ = CreerNoeudComp("<=", $1, $3);}
+| EXP ">=" EXP {$$ = CreerNoeudComp(">=", $1, $3);}
 ;
 
 AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1);}

@@ -13,7 +13,27 @@
 #define  TXT_BOLD   "\x1b[1m"
 #define  TXT_NULL   "\x1b[0m"
 
-enum {AST_NB = 256,AST_OP,AST_ID,AST_AFF,AST_LI,AST_DECLA,AST_INIT,AST_TQ,AST_PROG,AST_LF_MAIN,AST_MAIN,AST_LF,AST_FONCT,AST_CORPS, AST_BLOC, AST_RETOUR,AST_PARAM,AST_ARG,AST_APPEL} ;
+enum {AST_NB = 256,
+  AST_OP,
+  AST_ID,
+  AST_AFF,
+  AST_LI,
+  AST_DECLA,
+  AST_INIT,
+  AST_TQ,
+  AST_PROG,
+  AST_LF_MAIN,
+  AST_MAIN,
+  AST_LF,
+  AST_FONCT,
+  AST_CORPS,
+  AST_BLOC,
+  AST_RETOUR,
+  AST_PARAM,
+  AST_ARG,
+  AST_APPEL,
+  AST_COMP,
+} ;
 
 typedef struct ast{
   // Le type du noeud et son nom sous forme de chaine de caractère
@@ -26,6 +46,7 @@ typedef struct ast{
   struct ast* filsD;
   char id[32];
   int codelen;
+  char comp[3];
 } ast;
 
 
@@ -38,6 +59,7 @@ ast* CreerNoeudLI(ast*p1,ast* p2);
 ast* CreerNoeudInitialisation(char* id,ast*p1);
 ast* CreerNoeudListeInit(ast*p1,ast*p2);
 ast* CreerNoeudTQ(ast* p1, ast* p2);
+ast* CreerNoeudComp(char* comp, ast* p1, ast* p2);
 
 ast* CreerProg(ast* declaG, ast* lf, ast* main);
 ast* CreerNoeudMain(ast* decls, ast* instrs);

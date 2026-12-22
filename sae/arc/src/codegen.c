@@ -330,8 +330,79 @@ void codegen(ast *p)
       printf("STOP\n"); 
       numligne += 1;
       break;
-   } 
-      
-    }
+   }
+   case AST_COMP:
+      // a <comp> b
+      codegen(p->filsG);
+      codegen(p->filsD);
+      // SP contient adresse de b donc on load b et on store dans REG_TMP
+      printf("LOAD @%d\nSTORE %d\n", REG_SP, REG_TMP);
+      // On decremente REG_SP
+      printf("LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
+      // On load a et on sub b
+      printf("LOAD @%d\nSUB %d\n", REG_SP, REG_TMP);
+      numligne += 7;
+
+      if (strcmp(p->comp, "==") == 0) {
+        // == : si a - b == 0 -> 1, sinon 0
+        printf("JUMZ %d\n", numligne + 3);
+        printf("LOAD #0\nJUMP %d\n", numligne + 4);
+        printf("LOAD #1\n");
+        printf("STORE @%d\n", REG_SP);
+        numligne += 5;
+      }
+      else if (strcmp(p->comp, "!=") == 0) {
+        // != : si a - b == 0 -> 0, sinon 1
+        printf("JUMZ %d\n", numligne + 3);
+        printf("LOAD #1\nJUMP %d\n", numligne + 4);
+        printf("LOAD #0\n");
+        printf("STORE @%d\n", REG_SP);
+        numligne += 5;
+      }
+
+      else if (strcmp(p->comp, "<") == 0) {
+        // < : si a - b < 0 -> 1, sinon 0
+        printf("JUML %d\n", numligne + 3);
+        printf("LOAD #0\nJUMP %d\n", numligne + 4);
+        printf("LOAD #1\n");
+        printf("STORE @%d\n", REG_SP);
+        numligne += 5;
+      }
+
+      else if (strcmp(p->comp, ">") == 0) {
+        // > : si a - b > 0 -> 0, sinon 1
+        printf("JUMG %d\n", numligne + 3);
+        printf("LOAD #0\nJUMP %d\n", numligne + 4);
+        printf("LOAD #1\n");
+        printf("STORE @%d\n", REG_SP);
+        numligne += 5;
+      }
+
+      else if (strcmp(p->comp, ">=") == 0) {
+        // >= : si a - b < 0 -> 0, sinon 1
+        printf("JUML %d\n", numligne + 3);
+        printf("LOAD #1\nJUMP %d\n", numligne + 4);
+        printf("LOAD #0\n");
+        printf("STORE @%d\n", REG_SP);
+        numligne += 5;
+      }
+
+      else if (strcmp(p->comp, "<=") == 0) {
+        // > : si a - b > 0 -> 0, sinon 1
+        printf("JUMG %d\n", numligne + 3);
+        printf("LOAD #1\nJUMP %d\n", numligne + 4);
+        printf("LOAD #0\n");
+        printf("STORE @%d\n", REG_SP);
+        numligne += 5;
+      }
+
+
+      else {
+        fprintf(stderr, "Erreur interne codegen : Comparateur '%s' inconnu",
+                p->comp);
+        exit(1);
+      }
+      break;
+  }
 }
 

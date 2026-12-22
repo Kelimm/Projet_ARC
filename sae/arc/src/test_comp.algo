@@ -1,0 +1,29 @@
+VAR eq1, eq0, ne1, ne0, lt1, lt0, lte, gt1, gt0, gte, le1, le2, le0, ge1, ge2, ge0, somme;
+
+ALGO main()
+VAR i = 1;
+DEBUT
+    eq1 = 5 == 5;
+    eq0 = 5 == 3;
+
+    ne1 = 5 != 3;
+    ne0 = 5 != 5;
+
+    lt1 = 2 < 5;
+    lt0 = 5 < 2;
+    lte = 5 < 5;
+
+    gt1 = 5 > 2;
+    gt0 = 2 > 5;
+    gte = 5 > 5;
+
+    le1 = 2 <= 5;
+    le2 = 5 <= 5;
+    le0 = 6 <= 5;
+
+    ge1 = 6 >= 5;
+    ge2 = 5 >= 5;
+    ge0 = 2 >= 5;
+
+    somme = 0;
+FIN
