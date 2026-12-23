@@ -33,6 +33,8 @@ enum {AST_NB = 256,
   AST_ARG,
   AST_APPEL,
   AST_COMP,
+  AST_SI,
+  AST_SI_CORPS,
 } ;
 
 typedef struct ast{
@@ -61,6 +63,8 @@ ast* CreerNoeudListeInit(ast*p1,ast*p2);
 ast* CreerNoeudTQ(ast* p1, ast* p2);
 ast* CreerNoeudComp(char* comp, ast* p1, ast* p2);
 
+ast* CreerNoeudSi(ast* p1, ast* p2);
+ast* CreerNoeudSiCorps(ast* p1, ast* p2);
 ast* CreerProg(ast* declaG, ast* lf, ast* main);
 ast* CreerNoeudMain(ast* decls, ast* instrs);
 ast* CreerNoeudLF(ast* liste, ast* fonct);

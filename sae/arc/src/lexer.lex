@@ -45,6 +45,10 @@ IDENT           [a-zA-Z][a-zA-Z0-9]*
 "FIN"   {return FIN;}
 "ALGO"  {return ALGO;}
 "MAIN"  {return MAIN;}
+"SI" {return SI;}
+"ALORS" {return ALORS;}
+"SINON" {return SINON;}
+"FSI" {return FSI;}
 "//".* { /* Commentaire de ligne */}
 "/*"([^*]|\*[^*/])*"*/" { /* Commentaire sur plusieurs lignes */}
 "==" {return EGAL;}

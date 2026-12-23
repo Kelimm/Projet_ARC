@@ -209,6 +209,23 @@ ast* CreerNoeudComp(char* comp, ast* p1, ast* p2){
   return p;
 }
 
+ast* CreerNoeudSi(ast* p1, ast* p2) {
+  ast* p = InitNoeud();
+  p->type = AST_SI;
+  strcpy(p->type_str, "SI");
+  p->filsG = p1;
+  p->filsD = p2;
+  return p;
+}
+
+ast* CreerNoeudSiCorps(ast* p1, ast* p2) {
+  ast* p = InitNoeud();
+  p->type = AST_SI_CORPS;
+  strcpy(p->type_str, "SI_CORPS");
+  p->filsG = p1;
+  p->filsD = p2;
+  return p;
+}
 
 int indentation = -1;
 void PrintAst(ast * p){
@@ -277,6 +294,10 @@ void PrintAst(ast * p){
     PrintComp(p, indent);
     PrintAst(p->filsG);
     PrintAst(p->filsD);
+    break;
+  case AST_SI:
+  case AST_SI_CORPS:
+    PrintListeI(p, indent);
     break;
   default:
     fprintf(stderr,"[Erreur] type <%d>: %s non reconnu\n",p->type,p->type_str);

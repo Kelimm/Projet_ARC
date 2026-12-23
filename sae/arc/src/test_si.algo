@@ -1,0 +1,47 @@
+VAR r1, r2, r3, r4, r5, r6;
+
+ALGO main()
+VAR i = 1;
+DEBUT
+    // 1. SI seul (vrai -> 10, faux -> reste 0)
+    r1 = 0;
+    SI 5 == 5 ALORS
+        r1 = 10;
+    FSI
+
+    r2 = 0;
+    SI 5 == 3 ALORS
+        r2 = 99;
+    FSI
+
+    // 2. SI ... SINON (vrai -> 1, faux -> 2)
+    SI 2 < 5 ALORS
+        r3 = 1;
+    SINON
+        r3 = 99;
+    FSI
+
+    SI 2 > 5 ALORS
+        r4 = 99;
+    SINON
+        r4 = 2;
+    FSI
+
+    // 3. SI imbrique (verifie codelen) -> 42
+    SI 1 == 1 ALORS
+        SI 3 >= 3 ALORS
+            r5 = 42;
+        SINON
+            r5 = 99;
+        FSI
+    FSI
+
+    // 4. SI dans TQ (nb de valeurs > 2 parmi 1..5 -> 3)
+    r6 = 0;
+    TQ i <= 5 FAIRE
+        SI i > 2 ALORS
+            r6 = r6 + 1;
+        FSI
+        i = i + 1;
+    FTQ
+FIN

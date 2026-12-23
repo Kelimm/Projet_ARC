@@ -177,7 +177,30 @@ void semantic(ast* p)
     semantic(p->filsD);
     p->codelen = p->filsG->codelen + p->filsD->codelen + 12;
     break;
+
+  case AST_SI:
+    semantic(p->filsG);
+    semantic(p->filsD);
+
+    ast* alors = p->filsD->filsG;
+    ast* sinon = p->filsD->filsD;
+    int len_alors = alors ? alors->codelen : 0;
+    int len_sinon = sinon ? sinon->codelen : 0;
+
+    if (sinon == NULL) {
+      p->codelen = p->filsG->codelen + len_alors + 7;
+    } else {
+      p->codelen = p->filsG->codelen + len_alors + len_sinon + 8;
+    }
+    break;
+
+  case AST_SI_CORPS:
+    semantic(p->filsG);
+    semantic(p->filsD);
+    break;
+
   }
+
 }
 
 
