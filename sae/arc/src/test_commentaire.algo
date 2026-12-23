@@ -1,0 +1,10 @@
+ALGO main()
+VAR x;
+DEBUT
+  // commentaire 1 ligne
+  /* test commentaire * 
+*/
+ x = 1+1;
+/* Test commentaire 1*2 numero 2 
+a */
+FIN
