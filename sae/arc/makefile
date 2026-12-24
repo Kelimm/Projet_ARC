@@ -17,8 +17,11 @@ $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) $^ -o $@ -lfl
 
 # Regle pour compiler les fichiers objets a partir d'un .c
-$(OBJDIR)/%.o: $(SRCDIR)/%.c
+$(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+$(OBJDIR):
+	mkdir -p $@
 
 # Regle pour le parser
 $(SRCDIR)/parser.c $(INCDIR)/parser.h: $(SRCDIR)/parser.y
