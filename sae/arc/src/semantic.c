@@ -54,109 +54,89 @@ void semantic(ast* p)
 {
   if (p == NULL){return;}
   switch(p->type){
-  case AST_DECLA:
+  case AST_DECLA: //decla appel les enfants donc codegen n'augmente pas
+  case AST_LI: //Meme case on les mets donc tous ensembles
+  case AST_BLOC:
+  case AST_CORPS:
+  case AST_ARG:
+  case AST_LF:
     semantic(p->filsG);
     semantic(p->filsD);
     p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
     break;
-  case AST_INIT:
+  case AST_INIT: // filsG est EXP
     semantic(p->filsG);
-    check_existence(p->id,ENTIER,1,ts_courant);
+    check_existence(p->id,ENTIER,1,ts_courant); //ajout dans la table si pas encore presente
     if (p->filsG != NULL) {
-      p->codelen = p->filsG->codelen + (ts_courant == ptr_global ? 5 : 8);
+      p->codelen = p->filsG->codelen + (ts_courant == ptr_global ? 5 : 8); //ajout du code len en fonction de si c'est une var global ou une local
     } else {
-      p->codelen = 0;
+      p->codelen = 0; //pas de valeur donc pas d'instruction 
     }
-    break;
-  case AST_LI:
-    semantic(p->filsG);
-    semantic(p->filsD);
-    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
     break;
   case AST_OP:
     semantic(p->filsG);
     semantic(p->filsD);
-    p->codelen = p->filsG->codelen + p->filsD->codelen + 8;
+    p->codelen = p->filsG->codelen + p->filsD->codelen + 8; //code len des enfants + 8 instru propre a OP
     break;
   case AST_AFF: {
-    int est_global = resoudre_var(p->id);
+    int est_global = resoudre_var(p->id); //pour savoir si la variabes est global et donc adapte la longeur du codelen
     semantic(p->filsG);
     p->codelen = p->filsG->codelen + (est_global ? 5 : 8);
     break;
   }
   case AST_ID: {
-    int est_global = resoudre_var(p->id);
+    int est_global = resoudre_var(p->id); //pareil que pour AFF
     p->codelen = est_global ? 7 : 10;
     break;
   }
-  case AST_NB:
+  case AST_NB: 
     p->codelen = 5;
     break;
-  case AST_TQ:
+  case AST_TQ: //on calcul la longeur du tq, pas d'action special a part appeler les enfants
     semantic(p->filsG);
     semantic(p->filsD);
     p->codelen = p->filsG->codelen + (p->filsD ? p->filsD->codelen : 0) + 8;
     break;
-  case AST_PROG:
+  case AST_PROG: //on fais pointer les pointeurs de table sur les bonnes tables
     ptr_main = ajouter_table(&liste,"MAIN",ts_main);
     ptr_global = ajouter_table(&liste,"GLOBAL",ts_global);
-    ts_courant = ptr_global;
+    ts_courant = ptr_global; //la courante actuel est la global
     semantic(p->filsG);
     semantic(p->filsD);
     break;
   case AST_LF_MAIN:
-    enregistrer_signatures(p->filsG);
+    enregistrer_signatures(p->filsG); //on enregistre recursivement toutes les fonctions dans la ts global
     semantic(p->filsG);
     semantic(p->filsD);
     break;
   case AST_MAIN:
-    ts_courant = ptr_main;
+    ts_courant = ptr_main; //la ts_courante est main
     semantic(p->filsG);
-    semantic(p->filsD);
-    break;
-  case AST_BLOC:
-    semantic(p->filsG);
-    semantic(p->filsD);
-    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
-    break;
-  case AST_CORPS:
-    semantic(p->filsG);
-    semantic(p->filsD);
-    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
+    semantic(p->filsD); //pas de codelen car pas de code supplementaire
     break;
   case AST_RETOUR:
     semantic(p->filsG);
-    p->codelen = (p->filsG ? p->filsG->codelen : 0) + 5;
+    p->codelen = (p->filsG ? p->filsG->codelen : 0) + 5; //rien de special on calcul juste le codelen
     break;
   case AST_APPEL: {
-    int idx = rechercher_id(p->id, ptr_global);
-    if (idx == -1 || ptr_global->table[idx].type != FONCTION) {
+    int idx = rechercher_id(p->id, ptr_global); //rechercher de la fonction dans ts_global
+    if (idx == -1 || ptr_global->table[idx].type != FONCTION) { //si pas declare
       fprintf(stderr, "erreur semantique: fonction '%s' non declaree\n", p->id);
       exit(1);
     }
     int nb_args = 0;
     for (ast *a = p->filsD; a != NULL; a = a->filsD) {
-      nb_args++;
+      nb_args++; //on compte le nb d'arg en fonction du nombre de feuille du filsD
     }
-    if (nb_args != ptr_global->table[idx].taille) {
+    if (nb_args != ptr_global->table[idx].taille) { //on verifie si le nombre d'arg correspond
       fprintf(stderr, "erreur semantique: '%s' attend %d arg(s), %d recu(s)\n",
-              p->id, ptr_global->table[idx].taille, nb_args);
+              p->id, ptr_global->table[idx].taille, nb_args); //.taille rempli dans check existence
       exit(1);
     }
     semantic(p->filsD);
     p->codelen = (p->filsD ? p->filsD->codelen : 0) + 11 + (nb_args > 0 ? 3 : 0);
     break;
   }
-  case AST_ARG:
-    semantic(p->filsG);
-    semantic(p->filsD);
-    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
-    break;
-  case AST_LF:
-    semantic(p->filsG);
-    semantic(p->filsD);
-    p->codelen = (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0);
-    break;
   case AST_FONCT:{
     noeud_table *ancienne = ts_courant; //permet de gerer les fonction imbrique
     ts_courant = ajouter_table(&liste, p->id, NULL);
@@ -168,10 +148,9 @@ void semantic(ast* p)
     break;
   }//Tout l'intérieur d'un switch partage une seule portée par défaut sans { ... }
   case AST_PARAM:
-    check_existence(p->id,ENTIER,1,ts_courant);
+    check_existence(p->id,ENTIER,1,ts_courant); //insere dans la table de symbole de la fonctions ses parametres
     semantic(p->filsG);
     break;
-
   case AST_COMP:
     semantic(p->filsG);
     semantic(p->filsD);

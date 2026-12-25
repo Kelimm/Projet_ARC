@@ -24,7 +24,6 @@ void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n){
   printf("ajouté dans la table en index %d : %3s\n",n->table[n->limite_table-1].index,n->table[n->limite_table-1].id);
 }
   
-  
 int rechercher_id(char *id, noeud_table *n) {                                                     
     for (int i = 1; i < n->limite_table; i++) {                                     
       if (strcmp(id, n->table[i].id) == 0) {                                      
