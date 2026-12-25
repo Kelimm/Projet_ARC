@@ -30,16 +30,20 @@
 
 %token <nb> NB
 %token <id> ID
-%token VAR TQ FAIRE FTQ DEBUT FIN ALGO MAIN RETOUR SI ALORS SINON FSI
+%token VAR TQ FAIRE FTQ DEBUT FIN ALGO MAIN RETOUR SI ALORS SINON FSI VRAI FAUX ET OU NON
 %token EGAL "==" DIFF "!=" INF "<" SUP ">" INFEG "<=" SUPEG ">="
 //type que prendre exp
 %type <ptr> EXP AFF Instruction Liste_Instruction Liste_Declaration Declaration Liste_Initialisation Initialisation TANTQUE ListeDeclaG CONDITION
 %type <ptr> ListeFonction Fonction Parametre ListeArgument ProgMAIN PROG
 
 %right '='
+%left OU
+%left ET
+%left NON
 %left "==" "!=" "<" ">" "<=" ">="
 %left '+''-'
 %left '*''/''%'
+
 
 %start PROG
 
@@ -124,6 +128,8 @@ CONDITION : SI EXP ALORS Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeud
 | SI EXP ALORS Liste_Instruction SINON Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeudSiCorps($4, $6));}
 ;
 EXP : NB {$$ = CreerFeuilleNB($1);}
+| VRAI { $$ = CreerFeuilleNB(1); }
+| FAUX { $$ = CreerFeuilleNB(0); }
 | ID'('ListeArgument')' {$$ = CreerNoeudAppel($1,$3); $$->ligne = @1.first_line;}
 | ID { $$ = CreerFeuilleID($1); $$->ligne = @1.first_line;}
 | EXP '+' EXP {$$ = CreerNoeud('+',$1,$3);}
@@ -138,6 +144,9 @@ EXP : NB {$$ = CreerFeuilleNB($1);}
 | EXP ">" EXP {$$ = CreerNoeudComp(">", $1, $3);}
 | EXP "<=" EXP {$$ = CreerNoeudComp("<=", $1, $3);}
 | EXP ">=" EXP {$$ = CreerNoeudComp(">=", $1, $3);}
+| EXP ET EXP {$$ = CreerNoeud('&',$1,$3);}
+| EXP OU EXP {$$ = CreerNoeud('|',$1,$3);}
+| NON EXP {$$ = CreerNoeud('!',$2,NULL);}
 ;
 
 AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1); $$->ligne = @1.first_line;}

@@ -51,6 +51,11 @@ IDENT           [a-zA-Z][a-zA-Z0-9]*
 "ALORS" {return ALORS;}
 "SINON" {return SINON;}
 "FSI" {return FSI;}
+"VRAI"  {return VRAI;}
+"FAUX"  {return FAUX;}
+"ET"  {return ET;}
+"OU"  {return OU;}
+"NON"  {return NON;}
 "//".* { /* Commentaire de ligne */}
 "/*"([^*]|\*[^*/])*"*/" { /* Commentaire sur plusieurs lignes */}
 "==" {return EGAL;}

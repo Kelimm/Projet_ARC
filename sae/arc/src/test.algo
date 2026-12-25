@@ -1,24 +1,32 @@
-    VAR g = 10, h; 
-  
-    ALGO un() 
+VAR g = 10, h;
+
+    ALGO un()
     VAR x = 1;
     DEBUT
-	h = 2;
+        h = 2;
         Retourner x
-    FIN 
-  
+    FIN
+
     ALGO calc(a, b)
     VAR res;
     DEBUT
         res = (a - b) * 2;
         Retourner res / 2
     FIN
-  
+
     ALGO main()
-    VAR n = 3, r; 
+    VAR n = 3, r, b1, b2, b3, b4, b5, b6;
     DEBUT
         r = calc(g, un());
-        TQ n FAIRE
+
+        b1 = VRAI;
+        b2 = FAUX;
+        b3 = NON b2;
+        b4 = NON g;
+        b5 = (r == 9) ET (h == 2);
+        b6 = FAUX OU VRAI ET FAUX;
+
+        TQ (n > 0) ET (NON FAUX) FAIRE
             r = r + 1;
             n = n - 1;
         FTQ

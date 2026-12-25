@@ -75,6 +75,17 @@ void codegen(ast *p)
   switch(p->type)
     {
     case AST_OP:
+      if (p->op == '!') {
+        codegen(p->filsG);
+        fprintf(exefile, "LOAD @%d\n", REG_SP);
+        fprintf(exefile, "JUMZ %d\n", numligne + 4);
+        fprintf(exefile, "LOAD #0\n"); //cas vrai donc on inverse
+        fprintf(exefile, "JUMP %d\n", numligne + 5); //saut au load 
+        fprintf(exefile, "LOAD #1\n"); //cas faux on met 1 pour inverser 
+        fprintf(exefile, "STORE @%d\n", REG_SP);
+        numligne += 6;
+        break;
+      }
       codegen(p->filsG);
       codegen(p->filsD);
       fprintf(exefile, "LOAD @%d\n", REG_SP); //recupere le nb empilé dans la pile
@@ -83,21 +94,42 @@ void codegen(ast *p)
       fprintf(exefile, "SUB #1\n");
       fprintf(exefile, "STORE %d\n", REG_SP);
       numligne += 5;
+      //ici sommet pile a fils g et tmp a fils d
 
       fprintf(exefile, "LOAD @%d\n", REG_SP);
+      numligne += 1;
       switch (p->op) { //gestion des differentes oprations
-        case '+': fprintf(exefile, "ADD %d\n", REG_TMP); break;
-        case '-': fprintf(exefile, "SUB %d\n", REG_TMP); break;
-        case '*': fprintf(exefile, "MUL %d\n", REG_TMP); break;
-        case '/': fprintf(exefile, "DIV %d\n", REG_TMP); break;
-	case '%': fprintf(exefile, "MOD %d\n", REG_TMP); break; 
+        case '+': fprintf(exefile, "ADD %d\n", REG_TMP); numligne += 1; break;
+        case '-': fprintf(exefile, "SUB %d\n", REG_TMP); numligne += 1; break;
+        case '*': fprintf(exefile, "MUL %d\n", REG_TMP); numligne += 1; break;
+        case '/': fprintf(exefile, "DIV %d\n", REG_TMP); numligne += 1; break;
+	case '%': fprintf(exefile, "MOD %d\n", REG_TMP); numligne += 1; break;
+	case '&':
+          fprintf(exefile, "JUMZ %d\n", numligne + 5); //saute direct a la fin car sera 0 de sur
+          fprintf(exefile, "LOAD %d\n", REG_TMP);
+          fprintf(exefile, "JUMZ %d\n", numligne + 5); //test de la deuxieme valeur pour deduire la valeur
+          fprintf(exefile, "LOAD #1\n");
+          fprintf(exefile, "JUMP %d\n", numligne + 6); //saute le jump 0
+          fprintf(exefile, "LOAD #0\n");
+          numligne += 6;
+          break;
+        case '|':
+          fprintf(exefile, "JUMZ %d\n", numligne + 2); //on prend en compte que y en a un qui vaut 0 
+          fprintf(exefile, "JUMP %d\n", numligne + 4); //sera vrai quoi qu'il arrive
+          fprintf(exefile, "LOAD %d\n", REG_TMP);
+          fprintf(exefile, "JUMZ %d\n", numligne + 6); //Si aussi 0 alors les deux faux
+          fprintf(exefile, "LOAD #1\n");
+          fprintf(exefile, "JUMP %d\n", numligne + 7);
+          fprintf(exefile, "LOAD #0\n");
+          numligne += 7;
+	  break;
         default:
             fprintf(stderr, "Erreur codegen : opérateur inconnu '%c'\n", p->op);
             exit(1);
-    }
-      fprintf(exefile, "STORE @%d\n", REG_SP);
-      numligne += 3;
-      break;
+        }
+        fprintf(exefile, "STORE @%d\n", REG_SP);
+        numligne += 1;
+        break;
     case AST_ID: {
       int est_global = 0;
       int off = offset_var(p->id, &est_global); //verifie si on a une variable local ou global et calcul sa position dans la pile

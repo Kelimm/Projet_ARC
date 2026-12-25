@@ -76,8 +76,18 @@ void semantic(ast* p)
     break;
   case AST_OP:
     semantic(p->filsG);
-    semantic(p->filsD);
-    p->codelen = p->filsG->codelen + p->filsD->codelen + 8; //code len des enfants + 8 instru propre a OP
+    if (p->filsD != NULL) {
+      semantic(p->filsD);
+      if (p->op == '&') {
+        p->codelen = p->filsG->codelen + p->filsD->codelen + 13;
+      } else if (p->op == '|') {
+        p->codelen = p->filsG->codelen + p->filsD->codelen + 14;
+      } else {
+        p->codelen = p->filsG->codelen + p->filsD->codelen + 8;
+      }
+    } else {
+      p->codelen = p->filsG->codelen + 6;
+    }
     break;
   case AST_AFF: {
     int est_global = resoudre_var(p->id,p->ligne); //pour savoir si la variabes est global et donc adapte la longeur du codelen
