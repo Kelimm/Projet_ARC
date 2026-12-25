@@ -29,7 +29,7 @@ typedef struct noeud_table {
 } noeud_table;
 
 extern noeud_table *liste;
-void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n);
+void check_existence(char* id, TypeSymbole type, int taille, noeud_table *n, int ligne);
 int rechercher_id(char *id,noeud_table *n);
 noeud_table *chercher_table(noeud_table *liste, const char *nom);
 noeud_table *ajouter_table(noeud_table **liste, const char *nom, identificateur *tab_statique);

@@ -1,5 +1,7 @@
 #include "ast.h"
 
+extern int yylineno;
+
 static void PrintNB(ast *p, char * indent);
 static void PrintOP(ast *p, char* indent);
 static void PrintID(ast *p, char *indent);
@@ -21,6 +23,7 @@ ast * InitNoeud(){
     p->id[0] = '\0';
     p->codelen = 0;
     p->comp[0] = '\0';
+    p->ligne = yylineno;
   }
   return p;
 }

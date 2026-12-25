@@ -4,16 +4,17 @@
 #include"tabsymb.h"
 
 noeud_table *liste = NULL;
+extern char srcname[64];//var de parser
 
-void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n){
+void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n,int ligne){
   for(int i=1;i<n->limite_table;i++){
     if(strcmp(id,n->table[i].id)== 0){
-      fprintf(stderr, "erreur semantique: '%s' deja declare dans la table %s\n", id, n->nom);
+      fprintf(stderr, "%s:%d: erreur semantique: '%s' deja declare dans la table %s\n",srcname, ligne, id, n->nom);
       exit(1);
     }
   }
   if(n->limite_table >= TAILLE_TABLE){
-    fprintf(stderr, "erreur semantique: table des symboles pleine\n");
+    fprintf(stderr, "%s:%d: erreur semantique: table des symboles pleine\n",srcname, ligne);
     exit(1);
   }
   strcpy(n->table[n->limite_table].id,id);

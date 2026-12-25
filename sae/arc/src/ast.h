@@ -49,6 +49,7 @@ typedef struct ast{
   char id[32];
   int codelen;
   char comp[3];
+  int ligne;
 } ast;
 
 

@@ -3,10 +3,12 @@
   #include "ast.h"
   #include "parser.h"
 
-  extern void yyerror(char *);
+  //extern void yyerror(char *);
 
-  char errmsg[256]="";
-  const char charerr[] = "\x1b[1m\x1b[31m[erreur lexicale]\x1b[0m caractère \x1b[41m%c\x1b[0m inattendu";
+  //char errmsg[256]="";
+  //const char charerr[] = "\x1b[1m\x1b[31m[erreur lexicale]\x1b[0m caractère \x1b[41m%c\x1b[0m inattendu";
+
+  extern char srcname[64];
   
   /* MACRO défini 
    * Action executee avant chaque action semantique (meme vide)  
@@ -62,11 +64,11 @@ IDENT           [a-zA-Z][a-zA-Z0-9]*
 {IDENT}         { strcpy(yylval.id,yytext);return ID;}
 {NOMBRE}        { yylval.nb = atoi(yytext); return NB; }
 [\n \t]           { /* ignore les blancs */ }
-.               {           
-                  sprintf(errmsg,charerr, yytext[0]);
-		  yyerror(errmsg);
-		  return 1;
-                }
+.               {
+                  fprintf(stderr, "%s:%d: erreur lexicale: caractere invalide '%c'\n",
+                          srcname, yylineno, yytext[0]);
+                  exit(1);
+                }//srcname rempli dans le main du parser, yylineo est le num ligne courant, yytext le caractere invalide
 
 %%
  

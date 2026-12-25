@@ -7,6 +7,8 @@
   #include "semantic.h"
   #include "codegen.h"
   #include "tabsymb.h"
+
+   
     
   extern int yylex();
   static void print_file_error(char * s, char *errmsg);
@@ -61,12 +63,21 @@ Fonction : ALGO ID'('Parametre')'
            Liste_Instruction
            RETOUR EXP
            FIN
-{ $$ = CreerNoeudFonction($2,$4,$6,$8,$10); }
+{ $$ = CreerNoeudFonction($2,$4,$6,$8,$10); $$->ligne = @2.first_line; }
 ;
 
-Parametre : ID ',' Parametre { $$ = CreerNoeudParam($1,$3); }
-| ID { $$ = CreerNoeudParam($1,NULL); }
-| { $$ = NULL;} 
+/*
+ * utilisation de first_line comprise sur internet
+ * on stock que sur 8 regles les lignes qui nous interesse celle ou il peut y avoir des erreurs semantiques
+ * first_line stock dans le code la ligne de l'id car creernoeud ne mettrai pas a jour car appele a la fin de l'instru
+ * on utilise @2 dans Fonction car $1 = ALGO et $2 = ID ; @1 partout ailleurs.
+ * on ne le fait que sur les noeuds portant un ID car ce sont les seuls
+ *   a declencher des erreurs dans semantic.c
+ */
+
+Parametre : ID ',' Parametre { $$ = CreerNoeudParam($1,$3); $$->ligne = @1.first_line; }
+| ID { $$ = CreerNoeudParam($1,NULL); $$->ligne = @1.first_line; }
+| { $$ = NULL;}
 ;
 
 ListeArgument : EXP ',' ListeArgument { $$ = CreerNoeudArg($1,$3); }
@@ -94,10 +105,9 @@ Liste_Initialisation : Initialisation { $$ = CreerNoeudListeInit($1,NULL); }
 | Initialisation ',' Liste_Initialisation { $$ = CreerNoeudListeInit($1,$3);}
 ;
 
-Initialisation : ID {$$ = CreerNoeudInitialisation($1,NULL);}
-| ID '=' EXP {$$ = CreerNoeudInitialisation($1,$3);}
+Initialisation : ID {$$ = CreerNoeudInitialisation($1,NULL); $$->ligne = @1.first_line;}
+| ID '=' EXP {$$ = CreerNoeudInitialisation($1,$3); $$->ligne = @1.first_line;}
 ;
-
 Liste_Instruction: Instruction  Liste_Instruction {$$ = CreerNoeudLI($1,$2);}
 | { $$ = NULL; }
 ;
@@ -107,10 +117,6 @@ Instruction : AFF';' {$$ = $1;}
 | CONDITION {$$ = $1;}
 ;
 
-//rajouter le TQ
-//pour le parsesr comparaison deux caracteres %left: equ, donc dans la grammaire EXP EQU EXP
-//OU RACOURCI EQU "=="
-//voir si definir le token avant 
 
 TANTQUE : TQ EXP FAIRE Liste_Instruction FTQ {$$ = CreerNoeudTQ($2,$4);}
 ;
@@ -118,8 +124,8 @@ CONDITION : SI EXP ALORS Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeud
 | SI EXP ALORS Liste_Instruction SINON Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeudSiCorps($4, $6));}
 ;
 EXP : NB {$$ = CreerFeuilleNB($1);}
-| ID'('ListeArgument')' {$$ = CreerNoeudAppel($1,$3);}
-| ID { $$ = CreerFeuilleID($1);}
+| ID'('ListeArgument')' {$$ = CreerNoeudAppel($1,$3); $$->ligne = @1.first_line;}
+| ID { $$ = CreerFeuilleID($1); $$->ligne = @1.first_line;}
 | EXP '+' EXP {$$ = CreerNoeud('+',$1,$3);}
 | EXP '*' EXP {$$ = CreerNoeud('*',$1,$3);}
 | EXP '-' EXP {$$ = CreerNoeud('-',$1,$3);}
@@ -134,7 +140,7 @@ EXP : NB {$$ = CreerFeuilleNB($1);}
 | EXP ">=" EXP {$$ = CreerNoeudComp(">=", $1, $3);}
 ;
 
-AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1);}
+AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1); $$->ligne = @1.first_line;}
 
 ;
 //pour tester on fait ./arc nom_fichier_test
@@ -187,9 +193,11 @@ static void print_file_error(char * prog, char *errmsg){
 
 void yyerror(const char * s)
 {
-  fprintf(stderr, "\x1b[1m%s:%d:%d:\x1b[0m %s\n", srcname, yylloc.first_line, yylloc.first_column, s);
+  fprintf(stderr, "%s:%d: erreur syntaxique: %s\n", srcname, yylloc.first_line, s);
   exit(1);
 }
+//yylloc.first_line : ligne de début du jeton qui a declenche l'erreur
+// s : message precisant le jeton inattendu et ceux attendus
 
 
 //ordre etape : rajouter les operateur dans ast.c les appeler dans ast.h modifier le parser pour adapter à la grammaire et modifier le lexer puis appeler ./arc src/test.algo

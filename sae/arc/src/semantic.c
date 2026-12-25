@@ -4,13 +4,14 @@
 #include"tabsymb.h"
 #include"semantic.h"
 
+extern char srcname[64]; //var definie dans le parser
 static table_symbole ts_global; //definitons des tables + pointeur courant et pointeur sur les tabgles global et main
 static table_symbole ts_main;
 noeud_table *ptr_global = NULL;
 noeud_table *ptr_main = NULL;
 noeud_table *ts_courant = NULL;
 
-static int resoudre_var(char *id) { //controle de declaration plus renvoie info si la variables est global ou non
+static int resoudre_var(char *id,int ligne) { //controle de declaration plus renvoie info si la variables est global ou non
   int idx = rechercher_id(id, ts_courant);
   noeud_table *t = ts_courant;
   if (idx == -1 && ts_courant != ptr_global) {
@@ -18,11 +19,11 @@ static int resoudre_var(char *id) { //controle de declaration plus renvoie info 
     t = ptr_global;
   }
   if (idx == -1) {
-    fprintf(stderr, "erreur semantique: variable '%s' non declaree\n", id);
+    fprintf(stderr, "%s:%d: erreur semantique: variable '%s' non declaree\n",srcname, ligne, id);
     exit(1);
   }
   if (t->table[idx].type != ENTIER) {
-    fprintf(stderr, "erreur semantique: '%s' est une fonction, pas une variable\n", id);
+    fprintf(stderr, "%s:%d: erreur semantique: '%s' est une fonction, pas une variable\n",srcname, ligne, id);
     exit(1);
   }
   return t == ptr_global;
@@ -46,7 +47,7 @@ static void enregistrer_signatures(ast *p) { //enregistrement dans la table de s
     enregistrer_signatures(p->filsG);
     enregistrer_signatures(p->filsD);
   } else if (p->type == AST_FONCT) {
-    check_existence(p->id, FONCTION, compter_params(p->filsG), ptr_global);
+    check_existence(p->id, FONCTION, compter_params(p->filsG), ptr_global,p->ligne);
   }
 }
 
@@ -66,7 +67,7 @@ void semantic(ast* p)
     break;
   case AST_INIT: // filsG est EXP
     semantic(p->filsG);
-    check_existence(p->id,ENTIER,1,ts_courant); //ajout dans la table si pas encore presente
+    check_existence(p->id,ENTIER,1,ts_courant,p->ligne); //ajout dans la table si pas encore presente
     if (p->filsG != NULL) {
       p->codelen = p->filsG->codelen + (ts_courant == ptr_global ? 5 : 8); //ajout du code len en fonction de si c'est une var global ou une local
     } else {
@@ -79,13 +80,13 @@ void semantic(ast* p)
     p->codelen = p->filsG->codelen + p->filsD->codelen + 8; //code len des enfants + 8 instru propre a OP
     break;
   case AST_AFF: {
-    int est_global = resoudre_var(p->id); //pour savoir si la variabes est global et donc adapte la longeur du codelen
+    int est_global = resoudre_var(p->id,p->ligne); //pour savoir si la variabes est global et donc adapte la longeur du codelen
     semantic(p->filsG);
     p->codelen = p->filsG->codelen + (est_global ? 5 : 8);
     break;
   }
   case AST_ID: {
-    int est_global = resoudre_var(p->id); //pareil que pour AFF
+    int est_global = resoudre_var(p->id,p->ligne); //pareil que pour AFF
     p->codelen = est_global ? 7 : 10;
     break;
   }
@@ -121,7 +122,7 @@ void semantic(ast* p)
   case AST_APPEL: {
     int idx = rechercher_id(p->id, ptr_global); //rechercher de la fonction dans ts_global
     if (idx == -1 || ptr_global->table[idx].type != FONCTION) { //si pas declare
-      fprintf(stderr, "erreur semantique: fonction '%s' non declaree\n", p->id);
+      fprintf(stderr, "%s:%d: erreur semantique: fonction '%s' non declaree\n",srcname, p->ligne, p->id);
       exit(1);
     }
     int nb_args = 0;
@@ -129,8 +130,7 @@ void semantic(ast* p)
       nb_args++; //on compte le nb d'arg en fonction du nombre de feuille du filsD
     }
     if (nb_args != ptr_global->table[idx].taille) { //on verifie si le nombre d'arg correspond
-      fprintf(stderr, "erreur semantique: '%s' attend %d arg(s), %d recu(s)\n",
-              p->id, ptr_global->table[idx].taille, nb_args); //.taille rempli dans check existence
+      fprintf(stderr, "%s:%d: erreur semantique: '%s' attend %d arg(s), %d recu(s)\n",srcname, p->ligne, p->id, ptr_global->table[idx].taille, nb_args); //.taille rempli dans check existence
       exit(1);
     }
     semantic(p->filsD);
@@ -148,7 +148,7 @@ void semantic(ast* p)
     break;
   }//Tout l'intérieur d'un switch partage une seule portée par défaut sans { ... }
   case AST_PARAM:
-    check_existence(p->id,ENTIER,1,ts_courant); //insere dans la table de symbole de la fonctions ses parametres
+    check_existence(p->id,ENTIER,1,ts_courant,p->ligne); //insere dans la table de symbole de la fonctions ses parametres
     semantic(p->filsG);
     break;
   case AST_COMP:
