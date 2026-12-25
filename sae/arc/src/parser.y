@@ -189,6 +189,7 @@ int main( int argc, char * argv[] ) {
   }
   codegen(arbre);
   fclose(exefile);
+  verifier_variables_inutilisees(liste);
   liberer_tables(liste);
   FreeAst(arbre);
   fclose(yyin);

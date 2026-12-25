@@ -14,8 +14,11 @@ typedef struct identificateur {
     char id[32];
     TypeSymbole type;
     int index;
-    int val;
-    int taille;
+    int val; // pour les fonc point de depart 
+    int taille; // nb parame pour les fonctions
+    int nb_lectures;
+    int nb_ecritures;
+    int ligne;
 } identificateur;
 #define TAILLE_TABLE 64
 
@@ -34,6 +37,7 @@ int rechercher_id(char *id,noeud_table *n);
 noeud_table *chercher_table(noeud_table *liste, const char *nom);
 noeud_table *ajouter_table(noeud_table **liste, const char *nom, identificateur *tab_statique);
 void afficher_tables(noeud_table *liste);
+void verifier_variables_inutilisees(noeud_table *liste);
 void liberer_tables(noeud_table *liste);
 
 

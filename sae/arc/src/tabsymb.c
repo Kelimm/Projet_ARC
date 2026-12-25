@@ -21,6 +21,9 @@ void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n,int li
   n->table[n->limite_table].type = type;
   n->table[n->limite_table].taille = taille;
   n->table[n->limite_table].index = n->limite_table;
+  n->table[n->limite_table].nb_lectures = 0;
+  n->table[n->limite_table].nb_ecritures = 0;
+  n->table[n->limite_table].ligne = ligne; //mise a jour dans check existence 
   ++n->limite_table ;
   printf("ajouté dans la table en index %d : %3s\n",n->table[n->limite_table-1].index,n->table[n->limite_table-1].id);
 }
@@ -92,6 +95,22 @@ void afficher_tables(noeud_table *liste) {
   }
 }
 
+void verifier_variables_inutilisees(noeud_table *liste) { //appelé dans parser 
+  for (noeud_table *t = liste; t != NULL; t = t->suivant) {
+    for (int i = 1; i < t->limite_table; i++) {
+      identificateur *sym = &t->table[i];
+      if (sym->type == FONCTION) continue;
+
+      if (sym->nb_lectures == 0 && sym->nb_ecritures > 0) {
+        fprintf(stderr, "%s:%d: avertissement: variable '%s' (table %s) ecrite mais jamais lue\n",
+                srcname, sym->ligne, sym->id, t->nom);
+      } else if (sym->nb_lectures == 0) {
+        fprintf(stderr, "%s:%d: avertissement: variable '%s' (table %s) jamais utilisee\n",
+                srcname, sym->ligne, sym->id, t->nom);
+      }
+    }
+  }
+}
 void liberer_tables(noeud_table *liste) {
   while (liste != NULL) {
     noeud_table *suiv = liste->suivant;

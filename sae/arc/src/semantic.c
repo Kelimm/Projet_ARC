@@ -11,7 +11,8 @@ noeud_table *ptr_global = NULL;
 noeud_table *ptr_main = NULL;
 noeud_table *ts_courant = NULL;
 
-static int resoudre_var(char *id,int ligne) { //controle de declaration plus renvoie info si la variables est global ou non
+static int resoudre_var(char *id,int ligne, int est_ecriture) { //controle de declaration plus renvoie info si la variables est global ou non
+  //ecirture pour incrementer le bon et appeler verifier variable unuse de tabsymb
   int idx = rechercher_id(id, ts_courant);
   noeud_table *t = ts_courant;
   if (idx == -1 && ts_courant != ptr_global) {
@@ -25,6 +26,11 @@ static int resoudre_var(char *id,int ligne) { //controle de declaration plus ren
   if (t->table[idx].type != ENTIER) {
     fprintf(stderr, "%s:%d: erreur semantique: '%s' est une fonction, pas une variable\n",srcname, ligne, id);
     exit(1);
+  }
+  if (est_ecriture) {
+    t->table[idx].nb_ecritures++;
+  } else {
+    t->table[idx].nb_lectures++;
   }
   return t == ptr_global;
 }
@@ -68,10 +74,12 @@ void semantic(ast* p)
   case AST_INIT: // filsG est EXP
     semantic(p->filsG);
     check_existence(p->id,ENTIER,1,ts_courant,p->ligne); //ajout dans la table si pas encore presente
-    if (p->filsG != NULL) {
-      p->codelen = p->filsG->codelen + (ts_courant == ptr_global ? 5 : 8); //ajout du code len en fonction de si c'est une var global ou une local
+    if(p->filsG != NULL){
+      int idx = rechercher_id(p->id, ts_courant);
+      if (idx != -1) ts_courant->table[idx].nb_ecritures++;
+      p->codelen = p->filsG->codelen + (ts_courant == ptr_global ? 5 : 8); //en fonction de global ou non
     } else {
-      p->codelen = 0; //pas de valeur donc pas d'instruction 
+      p->codelen = 0;
     }
     break;
   case AST_OP:
@@ -92,13 +100,13 @@ void semantic(ast* p)
     }
     break;
   case AST_AFF: {
-    int est_global = resoudre_var(p->id,p->ligne); //pour savoir si la variabes est global et donc adapte la longeur du codelen
+    int est_global = resoudre_var(p->id, p->ligne, 1); //pour savoir si la variabes est global et donc adapte la longeur du codelen
     semantic(p->filsG);
     p->codelen = p->filsG->codelen + (est_global ? 5 : 8);
     break;
   }
   case AST_ID: {
-    int est_global = resoudre_var(p->id,p->ligne); //pareil que pour AFF
+    int est_global = resoudre_var(p->id, p->ligne, 0); //pareil que pour AFF
     p->codelen = est_global ? 7 : 10;
     break;
   }

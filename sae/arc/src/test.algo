@@ -1,11 +1,21 @@
-VAR a = 5, b = 3;
+VAR gJamaisUtilisee;
+VAR gEcriteSeulement = 10;
+VAR gUtilisee = 2;
 
-    ALGO main()
-    VAR m1, m2, m3, m4, ok;
-    DEBUT
-        m1 = ~a;
-        m2 = ~~a;
-        m3 = ~(a + b);
-        m4 = ~0;
-        ok = (m1 == 5) ET (m2 == 5) ET (m3 == 8) ET (m4 == 0);
-    FIN
+ALGO f(paramInutile, paramUtilise)
+VAR locJamaisUtilisee;
+VAR locEcriteSeulement = 5;
+DEBUT
+    locEcriteSeulement = 99;
+    Retourner paramUtilise + gUtilisee
+FIN
+
+ALGO MAIN()
+VAR mJamaisUtilisee;
+VAR mEcriteSeulement = 1;
+VAR mCompteur = 0;
+DEBUT
+    mEcriteSeulement = 2;
+    mCompteur = f(100, 3);
+    mCompteur = mCompteur + gUtilisee;
+FIN
