@@ -4,13 +4,13 @@
 #include"tabsymb.h"
 #include"semantic.h"
 
-static table_symbole ts_global;
+static table_symbole ts_global; //definitons des tables + pointeur courant et pointeur sur les tabgles global et main
 static table_symbole ts_main;
 noeud_table *ptr_global = NULL;
 noeud_table *ptr_main = NULL;
 noeud_table *ts_courant = NULL;
 
-static int resoudre_var(char *id) {
+static int resoudre_var(char *id) { //controle de declaration plus renvoie info si la variables est global ou non
   int idx = rechercher_id(id, ts_courant);
   noeud_table *t = ts_courant;
   if (idx == -1 && ts_courant != ptr_global) {
@@ -28,19 +28,19 @@ static int resoudre_var(char *id) {
   return t == ptr_global;
 }
 
-static int compter_locales_sem(ast *p) {
+static int compter_locales_sem(ast *p) { //comte le nombre de variables local
   if (p == NULL) return 0;
   if (p->type == AST_INIT) return 1;
   if (p->type == AST_DECLA) return compter_locales_sem(p->filsG) + compter_locales_sem(p->filsD);
   return 0;
 }
 
-int compter_params(ast *p){
+int compter_params(ast *p){ //comte le nombre de parametre d'une fonction 
   if (p == NULL || p->type != AST_PARAM) return 0;
   return 1 + compter_params(p->filsG);
 }
 
-static void enregistrer_signatures(ast *p) {
+static void enregistrer_signatures(ast *p) { //enregistrement dans la table de symbole de toutes les fonctions
   if (p == NULL) return;
   if (p->type == AST_LF) {
     enregistrer_signatures(p->filsG);
