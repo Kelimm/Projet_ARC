@@ -41,8 +41,9 @@
 %left ET
 %left NON
 %left "==" "!=" "<" ">" "<=" ">="
-%left '+''-'
-%left '*''/''%'
+%left '+' '-'
+%left '*' '/' '%'
+%right '~'
 
 
 %start PROG
@@ -132,6 +133,7 @@ EXP : NB {$$ = CreerFeuilleNB($1);}
 | FAUX { $$ = CreerFeuilleNB(0); }
 | ID'('ListeArgument')' {$$ = CreerNoeudAppel($1,$3); $$->ligne = @1.first_line;}
 | ID { $$ = CreerFeuilleID($1); $$->ligne = @1.first_line;}
+| '~' EXP { $$ = CreerNoeud('~', $2, NULL); }
 | EXP '+' EXP {$$ = CreerNoeud('+',$1,$3);}
 | EXP '*' EXP {$$ = CreerNoeud('*',$1,$3);}
 | EXP '-' EXP {$$ = CreerNoeud('-',$1,$3);}

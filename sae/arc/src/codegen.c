@@ -86,6 +86,16 @@ void codegen(ast *p)
         numligne += 6;
         break;
       }
+      if (p->op =='~') {
+	codegen(p->filsG);
+	fprintf(exefile, "LOAD @%d\n", REG_SP);
+        fprintf(exefile, "STORE %d\n", REG_TMP); //oblige d'utiliser tmp car on peut pas SUB @
+        fprintf(exefile, "LOAD #0\n");
+        fprintf(exefile, "SUB %d\n", REG_TMP);
+        fprintf(exefile, "STORE @%d\n", REG_SP);
+        numligne += 5;
+	break;
+      }
       codegen(p->filsG);
       codegen(p->filsD);
       fprintf(exefile, "LOAD @%d\n", REG_SP); //recupere le nb empilé dans la pile

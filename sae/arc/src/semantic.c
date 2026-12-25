@@ -82,10 +82,12 @@ void semantic(ast* p)
         p->codelen = p->filsG->codelen + p->filsD->codelen + 13;
       } else if (p->op == '|') {
         p->codelen = p->filsG->codelen + p->filsD->codelen + 14;
-      } else {
+      }else {
         p->codelen = p->filsG->codelen + p->filsD->codelen + 8;
       }
-    } else {
+    }else if (p->op == '~') {
+	p->codelen = p->filsG->codelen + 5;
+    }else {
       p->codelen = p->filsG->codelen + 6;
     }
     break;

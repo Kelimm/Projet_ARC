@@ -65,7 +65,7 @@ IDENT           [a-zA-Z][a-zA-Z0-9]*
 "<" {return INF;}
 ">" {return SUP;}
 
-[+*%/=();,-]     { return yytext[0];}
+[+*%/=();,~-]     { return yytext[0];}
 {IDENT}         { strcpy(yylval.id,yytext);return ID;}
 {NOMBRE}        { yylval.nb = atoi(yytext); return NB; }
 [\n \t]           { /* ignore les blancs */ }
