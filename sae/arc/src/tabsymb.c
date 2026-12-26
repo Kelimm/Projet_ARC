@@ -25,7 +25,7 @@ void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n,int li
   n->table[n->limite_table].nb_ecritures = 0;
   n->table[n->limite_table].ligne = ligne; //mise a jour dans check existence
   if (type != FONCTION) {
-    n->table[n->limite_table].offset = n->case_libre;
+    n->table[n->limite_table].offset = n->case_libre; //on stock dans case libre la pose de la case libre dans ts et elel nous servira de offset en partant de FP dans codegen
     n->case_libre += taille;
   } else { // seul les variables prennent un offset
     n->table[n->limite_table].offset = 0;

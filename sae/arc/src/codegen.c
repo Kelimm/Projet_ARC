@@ -53,7 +53,7 @@ static int offset_var(char *id, int *est_global) {
             if (idx <= nb_params_courant) { // si <= c'est un param et pas une locale alors il est avant  dans la table de la fonction on empile parametre avant variable local (idx commence à 1) 
                 return -2 - (nb_params_courant - idx); // -2 pour sauter ancien FP (en FP) et addr_ret (en FP-1), neg donc on recule
             } else {
-                return ts_courante->table[idx].offset; // pos donc on avance (idx commence à 1)
+                return ts_courante->table[idx].offset; // pos donc on avance (idx commence à 1) calculé avant present dans la table
             }
         }
     }
