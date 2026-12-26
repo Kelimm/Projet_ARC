@@ -1,21 +1,88 @@
-VAR gJamaisUtilisee;
-VAR gEcriteSeulement = 10;
-VAR gUtilisee = 2;
-
-ALGO f(paramInutile, paramUtilise)
-VAR locJamaisUtilisee;
-VAR locEcriteSeulement = 5;
+ALGO helperLive(a)
 DEBUT
-    locEcriteSeulement = 99;
-    Retourner paramUtilise + gUtilisee
+    Retourner a * 2
+FIN
+
+ALGO cibleMorte(a)
+DEBUT
+    Retourner a + 1
+FIN
+
+ALGO morteAvecAppel(b)
+DEBUT
+    Retourner cibleMorte(b)
+FIN
+
+ALGO recursiveMorte(n)
+VAR res = 0;
+DEBUT
+    SI n ALORS
+        res = recursiveMorte(n - 1);
+    SINON
+        res = 0;
+    FSI
+    Retourner res
+FIN
+
+ALGO utilisee(x)
+DEBUT
+    Retourner helperLive(x)
+FIN
+
+ALGO testBranches(c)
+VAR r = 0;
+DEBUT
+    SI 0 ALORS
+        r = 1;
+    FSI
+    SI FAUX ALORS
+        r = 2;
+    SINON
+        r = c;
+    FSI
+    SI 1 ALORS
+        r = c;
+    SINON
+        r = 3;
+    FSI
+    SI VRAI ALORS
+        r = c;
+    SINON
+        r = 4;
+    FSI
+    SI 42 ALORS
+        r = c;
+    SINON
+        r = 5;
+    FSI
+    SI 1 ALORS
+        r = r + 1;
+    FSI
+    SI 0 ALORS
+    FSI
+    SI 1 ALORS
+        r = r + 1;
+    SINON
+    FSI
+    TQ 0 FAIRE
+        r = 6;
+    FTQ
+    TQ FAUX FAIRE
+        r = 7;
+    FTQ
+    TQ 0 FAIRE
+    FTQ
+    TQ c FAIRE
+        c = c - 1;
+    FTQ
+    Retourner r
 FIN
 
 ALGO MAIN()
-VAR mJamaisUtilisee;
-VAR mEcriteSeulement = 1;
-VAR mCompteur = 0;
+VAR res = 0;
 DEBUT
-    mEcriteSeulement = 2;
-    mCompteur = f(100, 3);
-    mCompteur = mCompteur + gUtilisee;
+    res = utilisee(1) + testBranches(1);
+    SI res ALORS
+        res = res;
+    FSI
 FIN

@@ -99,9 +99,13 @@ void verifier_variables_inutilisees(noeud_table *liste) { //appelé dans parser
   for (noeud_table *t = liste; t != NULL; t = t->suivant) {
     for (int i = 1; i < t->limite_table; i++) {
       identificateur *sym = &t->table[i];
-      if (sym->type == FONCTION) continue;
-
-      if (sym->nb_lectures == 0 && sym->nb_ecritures > 0) {
+      if (sym->type == FONCTION){ //code mort de fonctions c'est a dire celle jamais appelé mais initialisé 
+	if (sym->nb_lectures == 0) {
+	  fprintf(stderr, "%s:%d: avertissement: fonction '%s' jamais appelee\n",srcname, sym->ligne, sym->id);
+	}
+	continue;
+      }
+      if (sym->nb_lectures == 0 && sym->nb_ecritures > 0) { //differencie si jamais utilise ou jamais initialisé
         fprintf(stderr, "%s:%d: avertissement: variable '%s' (table %s) ecrite mais jamais lue\n",
                 srcname, sym->ligne, sym->id, t->nom);
       } else if (sym->nb_lectures == 0) {

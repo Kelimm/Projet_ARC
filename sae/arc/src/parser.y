@@ -73,11 +73,12 @@ Fonction : ALGO ID'('Parametre')'
 
 /*
  * utilisation de first_line comprise sur internet
- * on stock que sur 8 regles les lignes qui nous interesse celle ou il peut y avoir des erreurs semantiques
+ * on stock que sur certaines regles les lignes qui nous interesse celle ou il peut y avoir des erreurs semantiques
  * first_line stock dans le code la ligne de l'id car creernoeud ne mettrai pas a jour car appele a la fin de l'instru
  * on utilise @2 dans Fonction car $1 = ALGO et $2 = ID ; @1 partout ailleurs.
  * on ne le fait que sur les noeuds portant un ID car ce sont les seuls
  *   a declencher des erreurs dans semantic.c
+ * first line associe une ligne a tous les jetons et non terminaux donc par exemple pour tq on pointe sur le token TQ et on garde sa ligne a mettre a jour en cas de warning dessus
  */
 
 Parametre : ID ',' Parametre { $$ = CreerNoeudParam($1,$3); $$->ligne = @1.first_line; }
@@ -123,10 +124,10 @@ Instruction : AFF';' {$$ = $1;}
 ;
 
 
-TANTQUE : TQ EXP FAIRE Liste_Instruction FTQ {$$ = CreerNoeudTQ($2,$4);}
+TANTQUE : TQ EXP FAIRE Liste_Instruction FTQ {$$ = CreerNoeudTQ($2,$4);$$->ligne = @1.first_line;}
 ;
-CONDITION : SI EXP ALORS Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeudSiCorps($4, NULL));}
-| SI EXP ALORS Liste_Instruction SINON Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeudSiCorps($4, $6));}
+CONDITION : SI EXP ALORS Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeudSiCorps($4, NULL));$$->ligne = @1.first_line;}
+| SI EXP ALORS Liste_Instruction SINON Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeudSiCorps($4, $6));$$->ligne = @1.first_line;}
 ;
 EXP : NB {$$ = CreerFeuilleNB($1);}
 | VRAI { $$ = CreerFeuilleNB(1); }

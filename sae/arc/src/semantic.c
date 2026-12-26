@@ -115,6 +115,10 @@ void semantic(ast* p)
     break;
   case AST_TQ: //on calcul la longeur du tq, pas d'action special a part appeler les enfants
     semantic(p->filsG);
+    if (p->filsG != NULL && p->filsG->type == AST_NB && p->filsG->valeur == 0 && p->filsD != NULL) { //si 0 alors quoi qu'il arrive on ne rentrera jamais dans la boucle, on ne bloque pas si le corps est vide
+      fprintf(stderr, "%s:%d: avertissement: code mort (boucle jamais executee)\n",
+              srcname, p->ligne);
+    }
     semantic(p->filsD);
     p->codelen = p->filsG->codelen + (p->filsD ? p->filsD->codelen : 0) + 8;
     break;
@@ -153,6 +157,7 @@ void semantic(ast* p)
       fprintf(stderr, "%s:%d: erreur semantique: '%s' attend %d arg(s), %d recu(s)\n",srcname, p->ligne, p->id, ptr_global->table[idx].taille, nb_args); //.taille rempli dans check existence
       exit(1);
     }
+    ptr_global->table[idx].nb_lectures++; //por reperer les fonctions inutilisé
     semantic(p->filsD);
     p->codelen = (p->filsD ? p->filsD->codelen : 0) + 11 + (nb_args > 0 ? 3 : 0);
     break;
@@ -185,6 +190,16 @@ void semantic(ast* p)
     ast* sinon = p->filsD->filsD;
     int len_alors = alors ? alors->codelen : 0;
     int len_sinon = sinon ? sinon->codelen : 0;
+
+    if (p->filsG != NULL && p->filsG->type == AST_NB) { //gestion de si ou alotrs jamais utilsie car utilisation comme condition de booleen 0 et 1
+      if (p->filsG->valeur == 0 && alors != NULL) { // si faux on a 0 on saute en evitant le alors 
+        fprintf(stderr, "%s:%d: avertissement: code mort (branche alors jamais executee)\n",
+                srcname, p->ligne);
+      } else if (p->filsG->valeur != 0 && sinon != NULL) { //si vrai on saute pas au debut mais apres le alors
+        fprintf(stderr, "%s:%d: avertissement: code mort (branche sinon jamais executee)\n",
+                srcname, p->ligne);
+      }
+    }
 
     if (sinon == NULL) {
       p->codelen = p->filsG->codelen + len_alors + 7;
