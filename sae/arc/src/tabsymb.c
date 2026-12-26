@@ -23,20 +23,26 @@ void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n,int li
   n->table[n->limite_table].index = n->limite_table;
   n->table[n->limite_table].nb_lectures = 0;
   n->table[n->limite_table].nb_ecritures = 0;
-  n->table[n->limite_table].ligne = ligne; //mise a jour dans check existence 
+  n->table[n->limite_table].ligne = ligne; //mise a jour dans check existence
+  if (type != FONCTION) {
+    n->table[n->limite_table].offset = n->case_libre;
+    n->case_libre += taille;
+  } else { // seul les variables prennent un offset
+    n->table[n->limite_table].offset = 0;
+  }
   ++n->limite_table ;
   printf("ajouté dans la table en index %d : %3s\n",n->table[n->limite_table-1].index,n->table[n->limite_table-1].id);
 }
-  
-int rechercher_id(char *id, noeud_table *n) {                                                     
-    for (int i = 1; i < n->limite_table; i++) {                                     
-      if (strcmp(id, n->table[i].id) == 0) {                                      
+
+int rechercher_id(char *id, noeud_table *n) {
+    for (int i = 1; i < n->limite_table; i++) {
+      if (strcmp(id, n->table[i].id) == 0) {
         return n->table[i].index;
       }
     }
     return -1;
   }
-  
+
 noeud_table *chercher_table(noeud_table *liste, const char *nom){
   noeud_table *ptr = liste;
   while(ptr != NULL){
@@ -68,12 +74,13 @@ noeud_table *ajouter_table(noeud_table **liste, const char *nom, identificateur 
     }
   }
   nouveau->limite_table = 1;
+  nouveau->case_libre = 1;
   noeud_table *ptr = *liste;
   nouveau->suivant = NULL;
   if(*liste == NULL){
     *liste = nouveau;
     return nouveau;
-    
+
   }
   while(ptr->suivant!=NULL){
     ptr = ptr->suivant;
@@ -86,11 +93,31 @@ void afficher_tables(noeud_table *liste) {
   for (noeud_table *t = liste; t != NULL; t = t->suivant) {
     printf("=== Table %s ===\n", t->nom);
     for (int i = 1; i < t->limite_table; i++) {
-      printf("  [%d] id=%s type=%s taille=%d\n",
-             t->table[i].index,
-             t->table[i].id,
-             t->table[i].type == FONCTION ? "FONCTION" : "ENTIER",
-             t->table[i].taille);
+      switch (t->table[i].type){
+        case ENTIER:
+          printf("  [%d] id=%s type=%s taille=%d\n offset=%d\n",
+                  t->table[i].index,
+                  t->table[i].id,
+                  "ENTIER",
+                  t->table[i].taille,
+                  t->table[i].offset);
+          break;
+        case FONCTION:
+          printf("  [%d] id=%s type=%s taille=%d\n",
+                  t->table[i].index,
+                  t->table[i].id,
+                  "FONCTION",
+                  t->table[i].taille);
+          break;
+        case TABLEAU:
+          printf("  [%d] id=%s type=%s taille=%d\n offset=%d\n",
+                  t->table[i].index,
+                  t->table[i].id,
+                  "TABLEAU",
+                  t->table[i].taille,
+                  t->table[i].offset);
+          break;
+      }
     }
   }
 }

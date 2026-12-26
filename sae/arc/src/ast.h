@@ -35,6 +35,9 @@ enum {AST_NB = 256,
   AST_COMP,
   AST_SI,
   AST_SI_CORPS,
+  AST_DECLA_TAB,
+  AST_AFFECT_TAB,
+  AST_LECTURE_TAB,
 } ;
 
 typedef struct ast{
@@ -64,6 +67,9 @@ ast* CreerNoeudListeInit(ast*p1,ast*p2);
 ast* CreerNoeudTQ(ast* p1, ast* p2);
 ast* CreerNoeudComp(char* comp, ast* p1, ast* p2);
 
+ast* CreerNoeudLectureTableau(char* id, ast* p1);
+ast* CreerNoeudAffectTableau(char* id, ast* p1, ast* p2);
+ast* CreerNoeudDeclaTableau(char *id, int taille);
 ast* CreerNoeudSi(ast* p1, ast* p2);
 ast* CreerNoeudSiCorps(ast* p1, ast* p2);
 ast* CreerProg(ast* declaG, ast* lf, ast* main);

@@ -19,8 +19,8 @@ noeud_table *ts_global = NULL;
 #define REG_FP  3   /* depart fonction dans pile */
 #define REG_TMP 4   /* Registre temporaire pour adressage indirect (@4) */
 
-static int calculer_adresses_fonctions(ast *p, int addr) {
   //calcul le point de depart de la fonction suivante : celle apres celle ci
+static int calculer_adresses_fonctions(ast *p, int addr) {
     if (p == NULL) return addr;
     if (p->type == AST_LF) {
         addr = calculer_adresses_fonctions(p->filsG, addr);
@@ -37,6 +37,7 @@ static int compter_locales(ast *p) { //conter
     if (p == NULL) return 0;
     if (p->type == AST_INIT) return 1;
     if (p->type == AST_DECLA) return compter_locales(p->filsG) + compter_locales(p->filsD);
+    if (p->type == AST_DECLA_TAB) return p->valeur;
     return 0;
 }
 
@@ -52,7 +53,7 @@ static int offset_var(char *id, int *est_global) {
             if (idx <= nb_params_courant) { // si <= c'est un param et pas une locale alors il est avant  dans la table de la fonction on empile parametre avant variable local (idx commence à 1) 
                 return -2 - (nb_params_courant - idx); // -2 pour sauter ancien FP (en FP) et addr_ret (en FP-1), neg donc on recule
             } else {
-                return idx - nb_params_courant; // pos donc on avance (idx commence à 1)
+                return ts_courante->table[idx].offset; // pos donc on avance (idx commence à 1)
             }
         }
     }
@@ -61,7 +62,7 @@ static int offset_var(char *id, int *est_global) {
         idx = rechercher_id(id, ts_global);
         if (idx != -1) {
             *est_global = 1;
-            return 4 + idx; // 4 registres réservés au départ (1..4) et idx commence à 1
+            return 4 + ts_global->table[idx].offset; // 4 registres réservés au départ (1..4) et idx commence à 1
         }
     }
 
@@ -105,8 +106,8 @@ void codegen(ast *p)
       fprintf(exefile, "STORE %d\n", REG_SP);
       numligne += 5;
       //ici sommet pile a fils g et tmp a fils d
-
       fprintf(exefile, "LOAD @%d\n", REG_SP);
+
       numligne += 1;
       switch (p->op) { //gestion des differentes oprations
         case '+': fprintf(exefile, "ADD %d\n", REG_TMP); numligne += 1; break;
@@ -485,7 +486,43 @@ void codegen(ast *p)
       break;
 
       }
+  case AST_LECTURE_TAB:
+  {
+    int est_global = 0;
+    int off = offset_var(p->id, &est_global);
+    codegen(p->filsG);
+    fprintf(exefile, "LOAD @%d\n", REG_SP);
+    if (!est_global) {
+      fprintf(exefile, "ADD %d\n", REG_FP);
+      numligne++;
+    }
+    fprintf(exefile, "ADD #%d\n", off);
+    fprintf(exefile, "STORE %d\n", REG_TMP);
+    fprintf(exefile, "LOAD @%d\nSTORE @%d\n", REG_TMP, REG_SP);
+    numligne += 5;
+    break;
   }
-
+  case AST_AFFECT_TAB:
+    {
+      int est_global = 0;
+      int off = offset_var(p->id, &est_global);
+      codegen(p->filsD);
+      codegen(p->filsG);
+      fprintf(exefile, "LOAD @%d\n", REG_SP);
+      if (!est_global) {
+        fprintf(exefile, "ADD %d\n", REG_FP);
+        numligne++;
+      }
+      fprintf(exefile, "ADD #%d\n", off);
+      fprintf(exefile, "STORE %d\n", REG_TMP);
+      fprintf(exefile, "LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
+      fprintf(exefile, "LOAD @%d\nSTORE @%d\n", REG_SP, REG_TMP);
+      fprintf(exefile, "LOAD %d\n", REG_SP);
+      fprintf(exefile, "SUB #1\n");
+      fprintf(exefile, "STORE %d\n", REG_SP);
+      numligne += 11;
+      break;
+    }
+  }
 }
 

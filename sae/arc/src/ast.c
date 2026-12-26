@@ -11,7 +11,7 @@ static void PrintComp(ast* p, char* indent);
 
 ast * InitNoeud(){
   ast * p;
-  if (( p = malloc(sizeof(ast))) == NULL) {	
+  if (( p = malloc(sizeof(ast))) == NULL) {
     ErrorAst("echec allocation mémoire");
   } else {
     p->type = 0;
@@ -230,6 +230,34 @@ ast* CreerNoeudSiCorps(ast* p1, ast* p2) {
   return p;
 }
 
+ast* CreerNoeudDeclaTableau(char *id, int taille){
+  ast* p = InitNoeud();
+  p->type = AST_DECLA_TAB;
+  strcpy(p->type_str, "DECLA_TAB");
+  strcpy(p->id, id);
+  p->valeur = taille;
+  return p;
+}
+
+ast* CreerNoeudLectureTableau(char* id, ast* p1){
+  ast* p = InitNoeud();
+  p->type = AST_LECTURE_TAB;
+  strcpy(p->type_str, "LECTURE_TAB");
+  strcpy(p->id, id);
+  p->filsG = p1;
+  return p;
+}
+
+ast* CreerNoeudAffectTableau(char* id, ast* p1, ast* p2){
+  ast* p = InitNoeud();
+  p->type = AST_AFFECT_TAB;
+  strcpy(p->type_str, "AFFECT_TAB");
+  strcpy(p->id, id);
+  p->filsG = p1;
+  p->filsD = p2;
+  return p;
+}
+
 int indentation = -1;
 void PrintAst(ast * p){
   if (p == NULL) return;
@@ -301,6 +329,18 @@ void PrintAst(ast * p){
   case AST_SI:
   case AST_SI_CORPS:
     PrintListeI(p, indent);
+    break;
+  case AST_DECLA_TAB:
+    PrintID(p, indent);
+    break;
+  case AST_LECTURE_TAB:
+    PrintID(p, indent);
+    PrintAst(p->filsG);
+    break;
+  case AST_AFFECT_TAB:
+    PrintID(p, indent);
+    PrintAst(p->filsG);
+    PrintAst(p->filsD);
     break;
   default:
     fprintf(stderr,"[Erreur] type <%d>: %s non reconnu\n",p->type,p->type_str);

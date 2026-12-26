@@ -11,7 +11,7 @@ noeud_table *ptr_global = NULL;
 noeud_table *ptr_main = NULL;
 noeud_table *ts_courant = NULL;
 
-static int resoudre_var(char *id,int ligne, int est_ecriture) { //controle de declaration plus renvoie info si la variables est global ou non
+static int resoudre_var(char *id,int ligne, int est_ecriture, TypeSymbole type_attendu) { //controle de declaration plus renvoie info si la variables est global ou non
   //ecirture pour incrementer le bon et appeler verifier variable unuse de tabsymb
   int idx = rechercher_id(id, ts_courant);
   noeud_table *t = ts_courant;
@@ -23,8 +23,8 @@ static int resoudre_var(char *id,int ligne, int est_ecriture) { //controle de de
     fprintf(stderr, "%s:%d: erreur semantique: variable '%s' non declaree\n",srcname, ligne, id);
     exit(1);
   }
-  if (t->table[idx].type != ENTIER) {
-    fprintf(stderr, "%s:%d: erreur semantique: '%s' est une fonction, pas une variable\n",srcname, ligne, id);
+  if (t->table[idx].type != type_attendu) {
+    fprintf(stderr, "%s:%d: erreur semantique: '%s' type incompatible\n",srcname, ligne, id);
     exit(1);
   }
   if (est_ecriture) {
@@ -39,6 +39,7 @@ static int compter_locales_sem(ast *p) { //comte le nombre de variables local
   if (p == NULL) return 0;
   if (p->type == AST_INIT) return 1;
   if (p->type == AST_DECLA) return compter_locales_sem(p->filsG) + compter_locales_sem(p->filsD);
+  if (p->type == AST_DECLA_TAB) return p->valeur;
   return 0;
 }
 
@@ -100,13 +101,13 @@ void semantic(ast* p)
     }
     break;
   case AST_AFF: {
-    int est_global = resoudre_var(p->id, p->ligne, 1); //pour savoir si la variabes est global et donc adapte la longeur du codelen
+    int est_global = resoudre_var(p->id, p->ligne, 1, ENTIER); //pour savoir si la variabes est global et donc adapte la longeur du codelen
     semantic(p->filsG);
     p->codelen = p->filsG->codelen + (est_global ? 5 : 8);
     break;
   }
   case AST_ID: {
-    int est_global = resoudre_var(p->id, p->ligne, 0); //pareil que pour AFF
+    int est_global = resoudre_var(p->id, p->ligne, 0, ENTIER); //pareil que pour AFF
     p->codelen = est_global ? 7 : 10;
     break;
   }
@@ -166,6 +167,7 @@ void semantic(ast* p)
     noeud_table *ancienne = ts_courant; //permet de gerer les fonction imbrique
     ts_courant = ajouter_table(&liste, p->id, NULL);
     semantic(p->filsG);
+    ts_courant->case_libre = 1; // car semantic(p->filsG) l'a incrementer donc on remet a 1
     semantic(p->filsD);
     int nb_locales = p->filsD ? compter_locales_sem(p->filsD->filsG) : 0;
     p->codelen = 20 + (nb_locales > 0 ? 3 : 0) + (p->filsD ? p->filsD->codelen : 0);
@@ -213,6 +215,31 @@ void semantic(ast* p)
     semantic(p->filsD);
     break;
 
+  case AST_DECLA_TAB:
+    if (p->valeur <= 0) {
+        fprintf(stderr, "%s:%d: erreur semantique: Impossible d'initialiser un tableau de taille <= 0\n",
+            srcname, p->ligne);
+        exit(1);
+    }
+    check_existence(p->id, TABLEAU, p->valeur, ts_courant, p->ligne);
+    p->codelen = 0;
+    break;
+
+  case AST_AFFECT_TAB:
+    {
+    semantic(p->filsG);
+    semantic(p->filsD);
+    int est_global = resoudre_var(p->id, p->ligne, 1, TABLEAU);
+    p->codelen = p->filsG->codelen + p->filsD->codelen + (est_global?11:12);
+    break;
+    }
+  case AST_LECTURE_TAB:
+    {
+    semantic(p->filsG);
+    int est_global = resoudre_var(p->id, p->ligne, 0, TABLEAU);
+    p->codelen = p->filsG->codelen + (est_global?5:6);
+    break;
+    }
   }
 
 }

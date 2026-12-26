@@ -113,6 +113,7 @@ Liste_Initialisation : Initialisation { $$ = CreerNoeudListeInit($1,NULL); }
 
 Initialisation : ID {$$ = CreerNoeudInitialisation($1,NULL); $$->ligne = @1.first_line;}
 | ID '=' EXP {$$ = CreerNoeudInitialisation($1,$3); $$->ligne = @1.first_line;}
+| ID '[' NB ']' {$$ = CreerNoeudDeclaTableau($1, $3); $$->ligne = @1.first_line;}
 ;
 Liste_Instruction: Instruction  Liste_Instruction {$$ = CreerNoeudLI($1,$2);}
 | { $$ = NULL; }
@@ -150,10 +151,12 @@ EXP : NB {$$ = CreerFeuilleNB($1);}
 | EXP ET EXP {$$ = CreerNoeud('&',$1,$3);}
 | EXP OU EXP {$$ = CreerNoeud('|',$1,$3);}
 | NON EXP {$$ = CreerNoeud('!',$2,NULL);}
+| ID '[' EXP ']' {$$ = CreerNoeudLectureTableau($1, $3); $$->ligne = @1.first_line;}
 ;
 
 AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1); $$->ligne = @1.first_line;}
 
+| ID '[' EXP ']' '=' EXP {$$ = CreerNoeudAffectTableau($1, $3, $6);}
 ;
 //pour tester on fait ./arc nom_fichier_test
 %%

@@ -7,7 +7,8 @@
 
 typedef enum {
     FONCTION,
-    ENTIER
+    ENTIER,
+    TABLEAU
 } TypeSymbole;
 
 typedef struct identificateur {
@@ -19,6 +20,7 @@ typedef struct identificateur {
     int nb_lectures;
     int nb_ecritures;
     int ligne;
+    int offset; // pointe sur la premiere case de la variable
 } identificateur;
 #define TAILLE_TABLE 64
 
@@ -29,6 +31,8 @@ typedef struct noeud_table {
     int limite_table;
     identificateur  *table;        
     struct noeud_table *suivant;  
+    int case_libre; // curseur de la prochaine case libre
+
 } noeud_table;
 
 extern noeud_table *liste;
