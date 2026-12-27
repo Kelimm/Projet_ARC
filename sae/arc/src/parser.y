@@ -2,14 +2,11 @@
   #include <stdio.h>
   #include <ctype.h>
   #include <string.h>
-  
   #include "ast.h"
   #include "semantic.h"
   #include "codegen.h"
   #include "tabsymb.h"
 
-   
-    
   extern int yylex();
   static void print_file_error(char * s, char *errmsg);
   void yyerror(const char * s);
@@ -70,6 +67,12 @@ Fonction : ALGO ID'('Parametre')'
            RETOUR EXP
            FIN
 { $$ = CreerNoeudFonction($2,$4,$6,$8,$10); $$->ligne = @2.first_line; }
+| ALGO ID'('Parametre')'
+           Liste_Declaration
+           DEBUT
+           Liste_Instruction
+           FIN
+{ $$ = CreerNoeudProcedure($2, $4, $6, $8); $$->ligne = @2.first_line;}
 ;
 
 /*
@@ -126,6 +129,7 @@ Liste_Instruction: Instruction  Liste_Instruction {$$ = CreerNoeudLI($1,$2);}
 Instruction : AFF';' {$$ = $1;}
 | TANTQUE {$$ = $1;}
 | CONDITION {$$ = $1;}
+| ID '('ListeArgument')'';' {$$ = CreerNoeudAppelProcedure($1, $3); $$->ligne = @1.first_line;}
 ;
 
 

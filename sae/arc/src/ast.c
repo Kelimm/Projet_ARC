@@ -284,6 +284,38 @@ ast* CreerNoeudAffectTableau(char* id, ast* p1, ast* p2){
   return p;
 }
 
+ast* CreerNoeudProcedure(char* id, ast* params, ast* decls, ast* instrs){
+  ast* bloc = InitNoeud();
+  bloc->type = AST_BLOC;
+  strcpy(bloc->type_str, "BLOC"); //corps executable
+  bloc->filsG = instrs;
+  bloc->filsD = NULL;
+
+  ast* corps = InitNoeud();
+  corps->type = AST_CORPS;
+  strcpy(corps->type_str, "CORPS");// var + exec
+  corps->filsG = decls;
+  corps->filsD = bloc;
+
+  ast* p = InitNoeud();
+  p->type = AST_PROC;
+  strcpy(p->type_str, "PROC"); //total
+  strcpy(p->id, id);
+  p->filsG = params;
+  p->filsD = corps;
+  return p;
+}
+
+ast* CreerNoeudAppelProcedure(char* id, ast* args){
+  ast* p = InitNoeud();
+  p->type = AST_APPEL_PROC ;
+  strcpy(p->type_str,"APPL_PROC");
+  strcpy(p->id,id);
+  p->filsD = args;
+  return p;
+}
+
+
 int indentation = -1;
 void PrintAst(ast * p){
   if (p == NULL) return;
@@ -334,6 +366,7 @@ void PrintAst(ast * p){
   case AST_ARG:
     PrintListeI(p, indent);
     break;
+  case AST_PROC:
   case AST_FONCT:
     PrintID(p, indent);
     PrintAst(p->filsG);
@@ -343,6 +376,7 @@ void PrintAst(ast * p){
     PrintID(p, indent);
     PrintAst(p->filsG);
     break;
+  case AST_APPEL_PROC:
   case AST_APPEL:
     PrintID(p, indent);
     PrintAst(p->filsD);

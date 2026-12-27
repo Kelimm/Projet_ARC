@@ -56,6 +56,8 @@ static void enregistrer_signatures(ast *p) { //enregistrement dans la table de s
     enregistrer_signatures(p->filsD);
   } else if (p->type == AST_FONCT) {
     check_existence(p->id, FONCTION, compter_params(p->filsG), ptr_global,p->ligne);
+  } else if (p->type == AST_PROC) {
+    check_existence(p->id, PROCEDURE, compter_params(p->filsG), ptr_global,p->ligne);
   }
 }
 
@@ -169,11 +171,32 @@ void semantic(ast* p)
     p->codelen = (p->filsD ? p->filsD->codelen : 0) + 11 + (nb_args > 0 ? 3 : 0);
     break;
   }
+  case AST_APPEL_PROC:
+    {
+    int idx = rechercher_id(p->id, ptr_global); //rechercher de la fonction dans ts_global
+    if (idx == -1 || ptr_global->table[idx].type != PROCEDURE) { //si pas declare
+      fprintf(stderr, "%s:%d: erreur semantique: procedure '%s' non declaree\n",srcname, p->ligne, p->id);
+      exit(1);
+    }
+    int nb_args = 0;
+    for (ast *a = p->filsD; a != NULL; a = a->filsD) {
+      nb_args++; //on compte le nb d'arg en fonction du nombre de feuille du filsD
+    }
+    if (nb_args != ptr_global->table[idx].taille) { //on verifie si le nombre d'arg correspond
+      fprintf(stderr, "%s:%d: erreur semantique: '%s' attend %d arg(s), %d recu(s)\n",srcname, p->ligne, p->id, ptr_global->table[idx].taille, nb_args); //.taille rempli dans check existence
+      exit(1);
+    }
+    ptr_global->table[idx].nb_lectures++; //por reperer les fonctions inutilisé
+    semantic(p->filsD);
+    p->codelen = (p->filsD ? p->filsD->codelen : 0) + 6 + (nb_args > 0 ? 3 : 0);
+    break;
+    }
+  case AST_PROC:
   case AST_FONCT:{
     noeud_table *ancienne = ts_courant; //permet de gerer les fonction imbrique
     ts_courant = ajouter_table(&liste, p->id, NULL);
     semantic(p->filsG);
-    ts_courant->case_libre = 1; // car semantic(p->filsG) l'a incrementer donc on remet a 1
+    ts_courant->case_libre = 1; // car semantic(p->filsG) l'a incrementer donc on remet a 1 et que les parametre sont empilé avant FP
     semantic(p->filsD);
     int nb_locales = p->filsD ? compter_locales_sem(p->filsD->filsG) : 0;
     p->codelen = 20 + (nb_locales > 0 ? 3 : 0) + (p->filsD ? p->filsD->codelen : 0);

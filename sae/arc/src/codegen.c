@@ -25,7 +25,7 @@ static int calculer_adresses_fonctions(ast *p, int addr) {
     if (p->type == AST_LF) {
         addr = calculer_adresses_fonctions(p->filsG, addr);
         return calculer_adresses_fonctions(p->filsD, addr);
-    } else if (p->type == AST_FONCT) {
+    } else if (p->type == AST_FONCT || p->type == AST_PROC) {
         int idx = rechercher_id(p->id, ts_global);
         ts_global->table[idx].val = addr; //stock le point de depart de la fonction acuelle
         return addr + p->codelen;
@@ -236,6 +236,7 @@ void codegen(ast *p)
       numligne ++;
       break;
     }
+    case AST_PROC:
     case AST_FONCT:{
       int dx_f = rechercher_id(p->id, ts_global);
       if (ts_global->table[dx_f].val != numligne) { //verifie que la position dans la pile de la fonctions et bien la bonne calcule au debut 
@@ -312,6 +313,29 @@ void codegen(ast *p)
       codegen(p->filsG);
       codegen(p->filsD);
       break;
+      
+    case AST_APPEL_PROC:{
+      int idx = rechercher_id(p->id, ts_global);
+      int nb_args = ts_global->table[idx].taille; //taille stock le nb parametre de la fonction
+      int addr_fonct = ts_global->table[idx].val; //point de depart de la fonc calcule au debut 
+
+      //Empiler les arguments ID NB OP sa depend ce qu'on y met 
+      codegen(p->filsD);
+
+      // Empiler l'adresse de retour et sauter
+      int addr_ret = numligne + 6;
+      fprintf(exefile, "LOAD %d\nADD #1\nSTORE %d\n", REG_SP, REG_SP);
+      fprintf(exefile, "LOAD #%d\nSTORE @%d\n", addr_ret, REG_SP);
+      fprintf(exefile, "JUMP %d\n", addr_fonct);
+      numligne += 6;
+
+      if (nb_args > 0) { //On depile les arguments car apres appel on en a plus besoin
+        fprintf(exefile, "LOAD %d\nSUB #%d\nSTORE %d\n", REG_SP, nb_args, REG_SP);
+        numligne += 3;
+      }
+
+      break;
+    }
     case AST_APPEL:{
       int idx = rechercher_id(p->id, ts_global);
       int nb_args = ts_global->table[idx].taille; //taille stock le nb parametre de la fonction

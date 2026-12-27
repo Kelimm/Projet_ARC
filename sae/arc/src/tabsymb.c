@@ -24,7 +24,7 @@ void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n,int li
   n->table[n->limite_table].nb_lectures = 0;
   n->table[n->limite_table].nb_ecritures = 0;
   n->table[n->limite_table].ligne = ligne; //mise a jour dans check existence
-  if (type != FONCTION) {
+  if (type != FONCTION && type != PROCEDURE) {
     n->table[n->limite_table].offset = n->case_libre; //on stock dans case libre la pose de la case libre dans ts et elel nous servira de offset en partant de FP dans codegen
     n->case_libre += taille;
   } else { // seul les variables prennent un offset
@@ -109,6 +109,13 @@ void afficher_tables(noeud_table *liste) {
                   "FONCTION",
                   t->table[i].taille);
           break;
+        case PROCEDURE:
+          printf("  [%d] id=%s type=%s taille=%d\n",
+                  t->table[i].index,
+                  t->table[i].id,
+                  "PROCEDURE",
+                  t->table[i].taille);
+          break;
         case TABLEAU:
           printf("  [%d] id=%s type=%s taille=%d\n offset=%d\n",
                   t->table[i].index,
@@ -134,11 +141,17 @@ void verifier_variables_inutilisees(noeud_table *liste) { //appelé dans parser
   for (noeud_table *t = liste; t != NULL; t = t->suivant) {
     for (int i = 1; i < t->limite_table; i++) {
       identificateur *sym = &t->table[i];
-      if (sym->type == FONCTION){ //code mort de fonctions c'est a dire celle jamais appelé mais initialisé 
-	if (sym->nb_lectures == 0) {
-	  fprintf(stderr, "%s:%d: avertissement: fonction '%s' jamais appelee\n",srcname, sym->ligne, sym->id);
-	}
-	continue;
+      if (sym->type == FONCTION){ //code mort de fonctions c'est a dire celle jamais appelé mais initialisé
+        if (sym->nb_lectures == 0) {
+          fprintf(stderr, "%s:%d: avertissement: fonction '%s' jamais appelee\n",srcname, sym->ligne, sym->id);
+        }
+        continue;
+      }
+      else if (sym->type == PROCEDURE) {
+        if (sym->nb_lectures == 0) {
+          fprintf(stderr, "%s:%d: avertissement: procedure '%s' jamais appelee\n",srcname, sym->ligne, sym->id);
+        }
+        continue;
       }
       if (sym->nb_lectures == 0 && sym->nb_ecritures > 0) { //differencie si jamais utilise ou jamais initialisé
         fprintf(stderr, "%s:%d: avertissement: variable '%s' (table %s) ecrite mais jamais lue\n",
