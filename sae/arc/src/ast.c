@@ -24,6 +24,7 @@ ast * InitNoeud(){
     p->codelen = 0;
     p->comp[0] = '\0';
     p->ligne = yylineno;
+    p->est_pointeur = 0;
   }
   return p;
 }
@@ -248,6 +249,31 @@ ast* CreerNoeudLectureTableau(char* id, ast* p1){
   return p;
 }
 
+ast* CreerNoeudAddr(char* id) {
+    ast* p = InitNoeud();
+    p->type = AST_ADDR;
+    strcpy(p->type_str, "ADDR");
+    strcpy(p->id, id);
+    return p;
+}
+
+ast* CreerNoeudDerefLect(ast* expr) {
+    ast* p = InitNoeud();
+    p->type = AST_DEREF_LECT;
+    strcpy(p->type_str, "DEREF_LECT");
+    p->filsG = expr;
+    return p;
+}
+
+ast* CreerNoeudDerefAffect(ast* cible, ast* val) {
+    ast* p = InitNoeud();
+    p->type = AST_DEREF_AFFECT;
+    strcpy(p->type_str, "DEREF_AFF");
+    p->filsG = cible;
+    p->filsD = val;
+    return p;
+}
+
 ast* CreerNoeudAffectTableau(char* id, ast* p1, ast* p2){
   ast* p = InitNoeud();
   p->type = AST_AFFECT_TAB;
@@ -341,6 +367,13 @@ void PrintAst(ast * p){
     PrintID(p, indent);
     PrintAst(p->filsG);
     PrintAst(p->filsD);
+    break;
+  case AST_ADDR:
+    PrintID(p, indent);
+    break;
+  case AST_DEREF_LECT:
+  case AST_DEREF_AFFECT:
+    PrintListeI(p, indent); // affiche type_str + parcourt filsG (et filsD si non NULL)
     break;
   default:
     fprintf(stderr,"[Erreur] type <%d>: %s non reconnu\n",p->type,p->type_str);

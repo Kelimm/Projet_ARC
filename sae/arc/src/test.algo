@@ -1,88 +1,20 @@
-ALGO helperLive(a)
-DEBUT
-    Retourner a * 2
-FIN
+VAR g = 0;
 
-ALGO cibleMorte(a)
+ALGO ecrire(*p, val)
 DEBUT
-    Retourner a + 1
-FIN
-
-ALGO morteAvecAppel(b)
-DEBUT
-    Retourner cibleMorte(b)
-FIN
-
-ALGO recursiveMorte(n)
-VAR res = 0;
-DEBUT
-    SI n ALORS
-        res = recursiveMorte(n - 1);
-    SINON
-        res = 0;
-    FSI
-    Retourner res
-FIN
-
-ALGO utilisee(x)
-DEBUT
-    Retourner helperLive(x)
-FIN
-
-ALGO testBranches(c)
-VAR r = 0;
-DEBUT
-    SI 0 ALORS
-        r = 1;
-    FSI
-    SI FAUX ALORS
-        r = 2;
-    SINON
-        r = c;
-    FSI
-    SI 1 ALORS
-        r = c;
-    SINON
-        r = 3;
-    FSI
-    SI VRAI ALORS
-        r = c;
-    SINON
-        r = 4;
-    FSI
-    SI 42 ALORS
-        r = c;
-    SINON
-        r = 5;
-    FSI
-    SI 1 ALORS
-        r = r + 1;
-    FSI
-    SI 0 ALORS
-    FSI
-    SI 1 ALORS
-        r = r + 1;
-    SINON
-    FSI
-    TQ 0 FAIRE
-        r = 6;
-    FTQ
-    TQ FAUX FAIRE
-        r = 7;
-    FTQ
-    TQ 0 FAIRE
-    FTQ
-    TQ c FAIRE
-        c = c - 1;
-    FTQ
-    Retourner r
+    *p = val;
+    Retourner *p
 FIN
 
 ALGO MAIN()
-VAR res = 0;
+VAR x = 10;
+VAR *p;
+VAR y = 0;
 DEBUT
-    res = utilisee(1) + testBranches(1);
-    SI res ALORS
-        res = res;
-    FSI
+    p = &x;
+    *p = 42;
+    y = *p;
+    y = ecrire(&x, 77);
+    p = &g;
+    *p = 99;
 FIN

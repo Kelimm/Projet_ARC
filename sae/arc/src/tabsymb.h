@@ -8,7 +8,8 @@
 typedef enum {
     FONCTION,
     ENTIER,
-    TABLEAU
+    TABLEAU,
+    POINTEUR
 } TypeSymbole;
 
 typedef struct identificateur {

@@ -34,7 +34,7 @@
 %token EGAL "==" DIFF "!=" INF "<" SUP ">" INFEG "<=" SUPEG ">="
 //type que prendre exp
 %type <ptr> EXP AFF Instruction Liste_Instruction Liste_Declaration Declaration Liste_Initialisation Initialisation TANTQUE ListeDeclaG CONDITION
-%type <ptr> ListeFonction Fonction Parametre ListeArgument ProgMAIN PROG
+%type <ptr> ListeFonction Fonction Parametre ListeArgument ProgMAIN PROG UNAIRE
 
 %right '='
 %left OU
@@ -42,6 +42,7 @@
 %left NON
 %left "==" "!=" "<" ">" "<=" ">="
 %left '+' '-'
+%right '&'
 %left '*' '/' '%'
 %right '~'
 
@@ -83,6 +84,8 @@ Fonction : ALGO ID'('Parametre')'
 
 Parametre : ID ',' Parametre { $$ = CreerNoeudParam($1,$3); $$->ligne = @1.first_line; }
 | ID { $$ = CreerNoeudParam($1,NULL); $$->ligne = @1.first_line; }
+| '*' ID {$$ = CreerNoeudParam($2,NULL);$$->est_pointeur = 1; $$->ligne = @2.first_line;}
+| '*' ID ',' Parametre{$$ = CreerNoeudParam($2,$4);$$->est_pointeur = 1; $$->ligne = @2.first_line;}
 | { $$ = NULL;}
 ;
 
@@ -114,6 +117,7 @@ Liste_Initialisation : Initialisation { $$ = CreerNoeudListeInit($1,NULL); }
 Initialisation : ID {$$ = CreerNoeudInitialisation($1,NULL); $$->ligne = @1.first_line;}
 | ID '=' EXP {$$ = CreerNoeudInitialisation($1,$3); $$->ligne = @1.first_line;}
 | ID '[' NB ']' {$$ = CreerNoeudDeclaTableau($1, $3); $$->ligne = @1.first_line;}
+| '*' ID {$$ = CreerNoeudInitialisation($2,NULL);$$->est_pointeur = 1; $$->ligne = @2.first_line;}
 ;
 Liste_Instruction: Instruction  Liste_Instruction {$$ = CreerNoeudLI($1,$2);}
 | { $$ = NULL; }
@@ -130,32 +134,38 @@ TANTQUE : TQ EXP FAIRE Liste_Instruction FTQ {$$ = CreerNoeudTQ($2,$4);$$->ligne
 CONDITION : SI EXP ALORS Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeudSiCorps($4, NULL));$$->ligne = @1.first_line;}
 | SI EXP ALORS Liste_Instruction SINON Liste_Instruction FSI {$$ = CreerNoeudSi($2, CreerNoeudSiCorps($4, $6));$$->ligne = @1.first_line;}
 ;
-EXP : NB {$$ = CreerFeuilleNB($1);}
-| VRAI { $$ = CreerFeuilleNB(1); }
-| FAUX { $$ = CreerFeuilleNB(0); }
-| ID'('ListeArgument')' {$$ = CreerNoeudAppel($1,$3); $$->ligne = @1.first_line;}
-| ID { $$ = CreerFeuilleID($1); $$->ligne = @1.first_line;}
-| '~' EXP { $$ = CreerNoeud('~', $2, NULL); }
-| EXP '+' EXP {$$ = CreerNoeud('+',$1,$3);}
-| EXP '*' EXP {$$ = CreerNoeud('*',$1,$3);}
-| EXP '-' EXP {$$ = CreerNoeud('-',$1,$3);}
-| EXP '/' EXP {$$ = CreerNoeud('/',$1,$3);}
-| EXP '%' EXP {$$ = CreerNoeud('%',$1,$3);}
-| '('EXP')' {$$ = $2;}
-| EXP "==" EXP {$$ = CreerNoeudComp("==", $1, $3);}
-| EXP "!=" EXP {$$ = CreerNoeudComp("!=", $1, $3);}
-| EXP "<" EXP {$$ = CreerNoeudComp("<", $1, $3);}
-| EXP ">" EXP {$$ = CreerNoeudComp(">", $1, $3);}
-| EXP "<=" EXP {$$ = CreerNoeudComp("<=", $1, $3);}
-| EXP ">=" EXP {$$ = CreerNoeudComp(">=", $1, $3);}
-| EXP ET EXP {$$ = CreerNoeud('&',$1,$3);}
-| EXP OU EXP {$$ = CreerNoeud('|',$1,$3);}
-| NON EXP {$$ = CreerNoeud('!',$2,NULL);}
-| ID '[' EXP ']' {$$ = CreerNoeudLectureTableau($1, $3); $$->ligne = @1.first_line;}
-;
+EXP : UNAIRE         { $$ = $1; }
+    | '~' EXP        { $$ = CreerNoeud('~', $2, NULL); }
+    | EXP '+' EXP    { $$ = CreerNoeud('+', $1, $3); }
+    | EXP '*' EXP    { $$ = CreerNoeud('*', $1, $3); }
+    | EXP '-' EXP    { $$ = CreerNoeud('-', $1, $3); }
+    | EXP '/' EXP    { $$ = CreerNoeud('/', $1, $3); }
+    | EXP '%' EXP    { $$ = CreerNoeud('%', $1, $3); }
+    | EXP "==" EXP   { $$ = CreerNoeudComp("==", $1, $3); }
+    | EXP "!=" EXP   { $$ = CreerNoeudComp("!=", $1, $3); }
+    | EXP "<" EXP    { $$ = CreerNoeudComp("<", $1, $3); }
+    | EXP ">" EXP    { $$ = CreerNoeudComp(">", $1, $3); }
+    | EXP "<=" EXP   { $$ = CreerNoeudComp("<=", $1, $3); }
+    | EXP ">=" EXP   { $$ = CreerNoeudComp(">=", $1, $3); }
+    | EXP ET EXP     { $$ = CreerNoeud('&', $1, $3); }
+    | EXP OU EXP     { $$ = CreerNoeud('|', $1, $3); }
+    | NON EXP        { $$ = CreerNoeud('!', $2, NULL); }
+    ;
+
+UNAIRE : '*' UNAIRE               { $$ = CreerNoeudDerefLect($2); $$->ligne = @1.first_line; }
+       | '&' ID                   { $$ = CreerNoeudAddr($2); $$->ligne = @2.first_line; }
+       | NB                       { $$ = CreerFeuilleNB($1); }
+       | VRAI                     { $$ = CreerFeuilleNB(1); }
+       | FAUX                     { $$ = CreerFeuilleNB(0); }
+       | ID '(' ListeArgument ')' { $$ = CreerNoeudAppel($1, $3); $$->ligne = @1.first_line; }
+       | ID                       { $$ = CreerFeuilleID($1); $$->ligne = @1.first_line; }
+       | '(' EXP ')'              { $$ = $2; }
+       | ID '[' EXP ']'           { $$ = CreerNoeudLectureTableau($1, $3); $$->ligne = @1.first_line; }
+       ;
 
 AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1); $$->ligne = @1.first_line;}
-
+| '*' ID '=' EXP {ast *cible = CreerFeuilleID($2);cible->ligne = @2.first_line;$$ = CreerNoeudDerefAffect(cible, $4);$$->ligne = @2.first_line;
+      }
 | ID '[' EXP ']' '=' EXP {$$ = CreerNoeudAffectTableau($1, $3, $6);}
 ;
 //pour tester on fait ./arc nom_fichier_test

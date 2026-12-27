@@ -23,8 +23,9 @@ static int resoudre_var(char *id,int ligne, int est_ecriture, TypeSymbole type_a
     fprintf(stderr, "%s:%d: erreur semantique: variable '%s' non declaree\n",srcname, ligne, id);
     exit(1);
   }
-  if (t->table[idx].type != type_attendu) {
-    fprintf(stderr, "%s:%d: erreur semantique: '%s' type incompatible\n",srcname, ligne, id);
+  int type_ok = (t->table[idx].type == type_attendu) || (type_attendu == ENTIER && t->table[idx].type == POINTEUR);
+  if (!type_ok) {
+    fprintf(stderr, "%s:%d: erreur semantique: '%s' type incompatible\n", srcname, ligne, id);
     exit(1);
   }
   if (est_ecriture) {
@@ -74,7 +75,12 @@ void semantic(ast* p)
     break;
   case AST_INIT: // filsG est EXP
     semantic(p->filsG);
-    check_existence(p->id,ENTIER,1,ts_courant,p->ligne); //ajout dans la table si pas encore presente
+    if(p->est_pointeur == 1){
+      check_existence(p->id,POINTEUR,1,ts_courant,p->ligne); //ajout dans la table si pas encore presente
+    }
+    else{
+      check_existence(p->id,ENTIER,1,ts_courant,p->ligne); //ajout dans la table si pas encore presente
+    }
     if(p->filsG != NULL){
       int idx = rechercher_id(p->id, ts_courant);
       if (idx != -1) ts_courant->table[idx].nb_ecritures++;
@@ -175,7 +181,12 @@ void semantic(ast* p)
     break;
   }//Tout l'intérieur d'un switch partage une seule portée par défaut sans { ... }
   case AST_PARAM:
-    check_existence(p->id,ENTIER,1,ts_courant,p->ligne); //insere dans la table de symbole de la fonctions ses parametres
+    if(p->est_pointeur == 1){
+      check_existence(p->id,POINTEUR,1,ts_courant,p->ligne); //ajout dans la table si pas encore presente
+    }
+    else{
+      check_existence(p->id,ENTIER,1,ts_courant,p->ligne); //ajout dans la table si pas encore presente
+    }
     semantic(p->filsG);
     break;
   case AST_COMP:
@@ -240,6 +251,26 @@ void semantic(ast* p)
     p->codelen = p->filsG->codelen + (est_global?5:6);
     break;
     }
+  case AST_ADDR: {
+    int est_global = resoudre_var(p->id, p->ligne, 0, ENTIER); // refuse TABLEAU/FONCTION fait nb_lectures++
+    p->codelen = est_global ? 5 : 6;
+    break;
+  }
+  case AST_DEREF_LECT: {
+    if (p->filsG->type == AST_ID) {
+      resoudre_var(p->filsG->id, p->filsG->ligne, 0, POINTEUR);
+    }
+    semantic(p->filsG);
+    p->codelen = p->filsG->codelen + 4;
+    break;
+  }
+  case AST_DEREF_AFFECT: {
+    resoudre_var(p->filsG->id, p->filsG->ligne, 0, POINTEUR);
+    semantic(p->filsG);
+    semantic(p->filsD);
+    p->codelen = p->filsD->codelen + p->filsG->codelen + 10;
+    break;
+  }
   }
 
 }

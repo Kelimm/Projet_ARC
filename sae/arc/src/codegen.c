@@ -523,6 +523,49 @@ void codegen(ast *p)
       numligne += 11;
       break;
     }
+    case AST_ADDR: { // pour le & on met dans ptr l'adresse de x c'est a dire sa pose dans la pile 
+    int est_global = 0;
+    int off = offset_var(p->id, &est_global);
+    // sp += 1 (3 lignes)
+    fprintf(exefile, "LOAD %d\nADD #1\nSTORE %d\n", REG_SP, REG_SP);
+    numligne += 3;
+    if (est_global) {
+      // global adresse absolue = off (2 lignes total = 5)
+      fprintf(exefile, "LOAD #%d\nSTORE @%d\n", off, REG_SP);
+      numligne += 2;
+    } else if (off < 0) {
+      // parametre fp - (-off) (3 lignes total = 6)
+      fprintf(exefile, "LOAD %d\nSUB #%d\nSTORE @%d\n", REG_FP, -off, REG_SP);
+      numligne += 3;
+    } else {
+      // locale fp + off (3 lignes total = 6)
+      fprintf(exefile, "LOAD %d\nADD #%d\nSTORE @%d\n", REG_FP, off, REG_SP);
+      numligne += 3;
+    }
+    break;
+  }
+  case AST_DEREF_LECT: {
+    codegen(p->filsG); // empile l'adresse pointee
+    // remplace l'adresse en sommet de pile par la valeur a cette adresse (4 lignes)
+    fprintf(exefile, "LOAD @%d\nSTORE %d\n", REG_SP, REG_TMP);
+    fprintf(exefile, "LOAD @%d\nSTORE @%d\n", REG_TMP, REG_SP);
+    numligne += 4;
+    break;
+  }
+  case AST_DEREF_AFFECT: {
+    codegen(p->filsD); // empile la valeur (val)
+    codegen(p->filsG); // empile l'adresse (addr) en sommet de pile
+    // sauvegarde addr dans reg_tmp (2 lignes)
+    fprintf(exefile, "LOAD @%d\nSTORE %d\n", REG_SP, REG_TMP);
+    // depile addr (3 lignes)
+    fprintf(exefile, "LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
+    // ecrit val a @reg_tmp (2 lignes)
+    fprintf(exefile, "LOAD @%d\nSTORE @%d\n", REG_SP, REG_TMP);
+    // depile val (3 lignes)
+    fprintf(exefile, "LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
+    numligne += 10;
+    break;
+  }
   }
 }
 

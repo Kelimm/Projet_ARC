@@ -117,6 +117,14 @@ void afficher_tables(noeud_table *liste) {
                   t->table[i].taille,
                   t->table[i].offset);
           break;
+        case POINTEUR:
+	  printf("  [%d] id=%s type=%s taille=%d\n offset=%d\n",
+                  t->table[i].index,
+                  t->table[i].id,
+                  "POINTEUR",
+                  t->table[i].taille,
+                  t->table[i].offset);
+          break;
       }
     }
   }

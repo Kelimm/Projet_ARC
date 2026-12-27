@@ -38,6 +38,9 @@ enum {AST_NB = 256,
   AST_DECLA_TAB,
   AST_AFFECT_TAB,
   AST_LECTURE_TAB,
+  AST_ADDR,
+  AST_DEREF_LECT,
+  AST_DEREF_AFFECT
 } ;
 
 typedef struct ast{
@@ -53,6 +56,7 @@ typedef struct ast{
   int codelen;
   char comp[3];
   int ligne;
+  int est_pointeur;
 } ast;
 
 
@@ -80,6 +84,9 @@ ast* CreerNoeudRetour(ast* exp);
 ast* CreerNoeudParam(char* id, ast* suiv);
 ast* CreerNoeudArg(ast* exp, ast* suiv);
 ast* CreerNoeudAppel(char* id, ast* args);
+ast* CreerNoeudAddr(char* id);
+ast* CreerNoeudDerefLect(ast* expr);
+ast* CreerNoeudDerefAffect(ast* cible, ast* val);
 
 void FreeAst(ast * p);
 
