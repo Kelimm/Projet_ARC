@@ -11,5 +11,7 @@ src/parser.h
 a.out
 a.txt
 *~
+\#*#
+.#*
 *.ram
 *.algo
