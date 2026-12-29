@@ -1,10 +1,19 @@
 #include "optimizer.h"
 #include "ast.h"
+#include "tabsymb.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern char srcname[64];
+
+// table de symbole temporaire et plus légère permettant de
+// verifier si une variable est modifié plus a un endroit du code
+typedef struct tab_var {
+  char id[32];
+  int val;
+  int valide;
+} tab_var;
 
 void optimisation_constantes(ast*p){
   if (p == NULL){
@@ -122,4 +131,93 @@ void optimisation_constantes(ast*p){
   }
   }
 
+void remplir_table(ast* p, tab_var* tab , int* limite_table){
+  if (p == NULL) {
+    return;
+  }
+  remplir_table(p->filsG, tab, limite_table);
+  remplir_table(p->filsD, tab, limite_table);
+
+  if (p->type == AST_INIT &&
+      p->filsG != NULL && // ne peut etre de la forme VAR x;
+      p->filsG->type == AST_NB && // filsG est une constante (ou de type AST_NB + AST_NB qui est optimiser par optimisation_constantes(...))
+      p->est_pointeur == 0 && // si c'est un pointeur alors il peut etre modifié par une autre
+      *limite_table < 64
+      ) {
+    strcpy(tab[*limite_table].id, p->id);
+    tab[*limite_table].val = p->filsG->valeur;
+    tab[*limite_table].valide = 1;
+    (*limite_table)++;
+  }
+}
+
+int rechercher_var(char *id, tab_var *tab, int limite_table) {
+  for (int i = 0; i < limite_table; i++) {
+    if (strcmp(id, tab[i].id) == 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+void invalider_var(ast* p, tab_var* tab, int limite_table) {
+  if (p == NULL) {
+    return;
+  }
+
+  invalider_var(p->filsG,  tab, limite_table);
+  invalider_var(p->filsD, tab, limite_table);
+
+  if (p->type == AST_AFF || p->type == AST_ADDR) {
+    int i = rechercher_var(p->id, tab, limite_table);
+    if (i != -1) {
+      tab[i].valide = 0;
+    }
+  }
+}
+
+
+void remplacer_var(ast* p, tab_var* tab, int limite_table) {
+  if (p == NULL) {
+    return;
+  }
+  remplacer_var(p->filsG, tab, limite_table);
+  remplacer_var(p->filsD, tab, limite_table);
+
+  if (p->type == AST_ID) {
+    int i = rechercher_var(p->id, tab, limite_table);
+    if (i != -1 && tab[i].valide){
+      p->type = AST_NB;
+      strcpy(p->type_str, "NB");
+      p->valeur = tab[i].val;
+    }
+  }
+}
+
+void opitimisation_variables(ast* p) {
+  if (p == NULL) {
+    return;
+  }
+
+  if (p->type == AST_MAIN) {
+    tab_var tab[64];
+    int limite_table = 0;
+    remplir_table(p->filsG, tab, &limite_table);
+    invalider_var(p->filsG, tab, limite_table);
+    invalider_var(p->filsD, tab, limite_table);
+    remplacer_var(p->filsG, tab, limite_table);
+    remplacer_var(p->filsD, tab, limite_table);
+  } else if (p->type == AST_FONCT || p->type == AST_PROC) {
+    tab_var tab[64];
+    int limite_table = 0;
+    remplir_table(p->filsD->filsG, tab, &limite_table);
+    invalider_var(p->filsD->filsG, tab, limite_table);
+    invalider_var(p->filsD->filsD, tab, limite_table);
+    remplacer_var(p->filsD->filsG, tab, limite_table);
+    remplacer_var(p->filsD->filsD, tab, limite_table);
+  } else {
+    opitimisation_variables(p->filsG);
+    opitimisation_variables(p->filsD);
+  }
+}
 

@@ -183,6 +183,8 @@ int main( int argc, char * argv[] ) {
   for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-O1") == 0) {
           opti = 1;
+        } else if (strcmp(argv[i], "-O2") == 0){
+          opti = 2;
         } else if (strcmp(argv[i], "-o") == 0) {
           if (i + 1 >= argc){
             print_file_error(argv[0], "nom de fichier manquant apres -o");
@@ -210,7 +212,11 @@ int main( int argc, char * argv[] ) {
     exit(1);
   }
   yyparse();
-  if (opti == 1) {
+  if (opti == 2) {
+    optimisation_constantes(arbre);
+    opitimisation_variables(arbre);
+    optimisation_constantes(arbre);
+  } else if (opti == 1) {
     optimisation_constantes(arbre);
   }
   PrintAst(arbre);
