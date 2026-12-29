@@ -6,13 +6,13 @@
   #include "semantic.h"
   #include "codegen.h"
   #include "tabsymb.h"
-
+  #include "optimizer.h"
   extern int yylex();
   static void print_file_error(char * s, char *errmsg);
   void yyerror(const char * s);
   ast* arbre;
   char srcname[64];
-  char exename[64] = "a.ram";
+  char exename[64] = "out.ram";
   FILE * exefile;
 %}
 //dans l'union on met ce que peut etre un $$
@@ -177,26 +177,42 @@ AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1); $$->ligne = @1.first_line;}
 
 int main( int argc, char * argv[] ) {
   extern FILE *yyin;
-  
-  if (argc > 1){
-    strcpy(srcname, argv[1]);
-    if ( (yyin = fopen(srcname,"r"))==NULL ){
-      char errmsg[256];
-      sprintf(errmsg,"fichier \x1b[1m\x1b[33m' %s '\x1b[0m introuvable",srcname);
-      print_file_error(argv[0],errmsg);
-      exit(1);
-    }
-  }  else {
-    print_file_error(argv[0],"aucun fichier en entree");
+  int opti = 0;
+  srcname[0] = '\0';
+
+  for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-O1") == 0) {
+          opti = 1;
+        } else if (strcmp(argv[i], "-o") == 0) {
+          if (i + 1 >= argc){
+            print_file_error(argv[0], "nom de fichier manquant apres -o");
+            exit(1);
+          }
+          strcpy(exename, argv[++i]);
+        } else if (srcname[0] == '\0') {
+          strcpy(srcname, argv[i]);
+        } else {
+          char errmsg[256];
+          sprintf(errmsg, "option inconnue : '%s'", argv[i]);
+          print_file_error(argv[0], errmsg);
+          exit(1);
+        }
+  }
+  if (srcname[0] == '\0') {
+    print_file_error(argv[0], "Veuillez preciser un fichier en entrée");
     exit(1);
   }
-  if (argc == 4 && strcmp("-o", argv[2]) == 0) {
-    strcpy(exename, argv[3]);
-  }
-  if (argc == 3){
-    strcpy(exename, argv[2]);
+
+  if ((yyin = fopen(srcname,"r")) == NULL){
+    char errmsg[256];
+    sprintf(errmsg,"fichier \x1b[1m\x1b[33m' %s '\x1b[0m introuvable",srcname);
+    print_file_error(argv[0],errmsg);
+    exit(1);
   }
   yyparse();
+  if (opti == 1) {
+    optimisation_constantes(arbre);
+  }
   PrintAst(arbre);
   semantic(arbre);
   afficher_tables(liste);
