@@ -194,6 +194,23 @@ void remplacer_var(ast* p, tab_var* tab, int limite_table) {
   }
 }
 
+void supprimer_constantes_morte(ast* p, tab_var *tab, int limite_table) {
+  if (p == NULL){
+    return;
+  }
+  if (p->filsG != NULL &&
+      p->filsG->type == AST_INIT) {
+    int i = rechercher_var(p->filsG->id, tab, limite_table);
+    if (i != -1 && tab[i].valide) {
+      FreeAst(p->filsG);
+      p->filsG = NULL;
+    }
+  }
+
+  supprimer_constantes_morte(p->filsG, tab, limite_table);
+  supprimer_constantes_morte(p->filsD, tab, limite_table);
+}
+
 void opitimisation_variables(ast* p) {
   if (p == NULL) {
     return;
@@ -207,6 +224,7 @@ void opitimisation_variables(ast* p) {
     invalider_var(p->filsD, tab, limite_table);
     remplacer_var(p->filsG, tab, limite_table);
     remplacer_var(p->filsD, tab, limite_table);
+    supprimer_constantes_morte(p->filsG, tab, limite_table);
   } else if (p->type == AST_FONCT || p->type == AST_PROC) {
     tab_var tab[64];
     int limite_table = 0;
@@ -215,6 +233,8 @@ void opitimisation_variables(ast* p) {
     invalider_var(p->filsD->filsD, tab, limite_table);
     remplacer_var(p->filsD->filsG, tab, limite_table);
     remplacer_var(p->filsD->filsD, tab, limite_table);
+    supprimer_constantes_morte(p->filsD->filsG, tab, limite_table);
+
   } else {
     opitimisation_variables(p->filsG);
     opitimisation_variables(p->filsD);
