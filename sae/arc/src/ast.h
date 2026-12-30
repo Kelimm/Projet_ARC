@@ -96,6 +96,7 @@ void FreeAst(ast * p);
 
 void PrintAst(ast * p);
 void ErrorAst(const char * errmsg);
+void print_ligne_erreur(char* fichier, int num_ligne);
 
 
 #endif

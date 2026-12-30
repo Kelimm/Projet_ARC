@@ -1,6 +1,5 @@
 #include "optimizer.h"
 #include "ast.h"
-#include "tabsymb.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +14,24 @@ typedef struct tab_var {
   int valide;
 } tab_var;
 
+static void remplacer_par_fils(ast* p, ast* conserve, ast* supprime){
+  /**
+   Remplace les données de p par celles de son fils conserve et libere ses 2 fils
+   **/
+  *p = *conserve;
+  FreeAst(supprime);
+  free(conserve);
+}
+
 void optimisation_constantes(ast*p){
+  /**
+    Option -O1
+    Parcours l'arbre pour :
+      - Calculer les constantes (2 + 3 prend 5, ~2 prend -2...)
+      - Renvoie une erreur en cas de divion ou modulo par 0
+      - Simplifier les ~ par paire (~~x prend x, ~~~x prend ~x)
+      - Operation inutile (x + 0, x*1...)
+  **/
   if (p == NULL){
     return;
   }
@@ -49,6 +65,7 @@ void optimisation_constantes(ast*p){
           case '/':
             if (p->filsD->valeur == 0) {
               fprintf(stderr, "%s:%d: erreur semantique: division par zero\n", srcname, p->ligne);
+              print_ligne_erreur(srcname, p->ligne);
               exit(1);
             }
             res = p->filsG->valeur / p->filsD->valeur;
@@ -58,6 +75,7 @@ void optimisation_constantes(ast*p){
           case '%':
             if (p->filsD->valeur == 0) {
               fprintf(stderr, "%s:%d: erreur semantique: division par zero\n", srcname, p->ligne);
+              print_ligne_erreur(srcname, p->ligne);
               exit(1);
             }
             res = p->filsG->valeur % p->filsD->valeur;
@@ -104,6 +122,62 @@ void optimisation_constantes(ast*p){
           *p = *petit_fils;
           free(fils);
           free(petit_fils);
+      } else if (p->filsG != NULL && p->filsD != NULL){
+          // Verification utile pour les simplification de la forme :
+          // x + 0, 0 + x, ...
+          int fd_nb = (p->filsD->type == AST_NB);
+          int fg_nb = (p->filsG->type == AST_NB);
+          switch (p->op) {
+            case '+':
+              if (fd_nb && p->filsD->valeur == 0) { remplacer_par_fils(p, p->filsG, p->filsD); }
+              else if (fg_nb && p->filsG->valeur == 0){ remplacer_par_fils(p, p->filsD, p->filsG); }
+              break;
+            case '-':
+              if (fd_nb && p->filsD->valeur == 0) { remplacer_par_fils(p, p->filsG, p->filsD); }
+              else if (fg_nb && p->filsG->valeur == 0){
+                // si on a 0 - x alors on remplace par -x
+                FreeAst(p->filsG);
+                p->op = '~';
+                p->filsG = p->filsD;
+                p->filsD = NULL;
+              } else if (p->filsG->type == AST_ID &&
+                  p->filsD->type == AST_ID &&
+                  strcmp(p->filsG->id, p->filsD->id) == 0) {
+                  // cas ou on a x-x
+                  res = 0;
+                  opti = 1;
+              }
+              break;
+            case '*':
+              // cas ou on a x*0 ou 0*x
+              if (((fd_nb && p->filsD->valeur == 0) || (fg_nb && p->filsG->valeur == 0)) &&
+                  (p->filsG->type == AST_ID || p->filsD->type == AST_ID)) {res = 0; opti = 1;}
+              // cas ou on a x*1 ou 1*x
+              else if (fd_nb && p->filsD->valeur == 1) { remplacer_par_fils(p, p->filsG, p->filsD); }
+              else if (fg_nb && p->filsG->valeur == 1) { remplacer_par_fils(p, p->filsD, p->filsG); }
+              break;
+            case '/':
+              // cas ou un a x/1
+              if (fd_nb && p->filsD->valeur == 1) { remplacer_par_fils(p, p->filsG, p->filsD); }
+              else if (fd_nb && p->filsD->valeur == 0) {
+                fprintf(stderr, "%s:%d: erreur semantique: division par zero\n", srcname, p->ligne);
+                print_ligne_erreur(srcname, p->ligne);
+                exit(1);
+              }
+              break;
+            case '%':
+              if (fd_nb && p->filsD->valeur == 1 && p->filsG->type == AST_ID) {
+                // x % 1 = 0
+                res = 0;
+                opti = 1;
+              }
+              else if (fd_nb && p->filsD->valeur == 0) {
+                fprintf(stderr, "%s:%d: erreur semantique: division par zero\n", srcname, p->ligne);
+                print_ligne_erreur(srcname, p->ligne);
+                exit(1);
+              }
+              break;
+          }
       }
     }
   else if (p->type == AST_COMP &&
@@ -131,10 +205,11 @@ void optimisation_constantes(ast*p){
         opti = 1;
 
       } else if (strcmp(p->comp, "<") == 0) {
-        res = p->filsG->valeur < p->filsD->valeur; 
+        res = p->filsG->valeur < p->filsD->valeur;
         opti = 1;
       }
     }
+
   if (opti) {
     p->valeur = res;
     p->type = AST_NB;
@@ -146,7 +221,12 @@ void optimisation_constantes(ast*p){
   }
   }
 
-void remplir_table(ast* p, tab_var* tab , int* limite_table){
+static void remplir_table(ast* p, tab_var* tab , int* limite_table){
+  /*
+  Parcours les declarations d'un bloc (MAIN, PROC, FONCTION) et enregistre
+  dans sa table de symbole les variables initialisé (VAR x = 2;)
+  Ignore les variables non initialisé (VAR x;) et les pointeur
+  */
   if (p == NULL) {
     return;
   }
@@ -166,7 +246,11 @@ void remplir_table(ast* p, tab_var* tab , int* limite_table){
   }
 }
 
-int rechercher_var(char *id, tab_var *tab, int limite_table) {
+static int rechercher_var(char *id, tab_var *tab, int limite_table) {
+  /**
+    Cherche une variable dans une table via son id
+    Renvoie son indice si elle est enregistrer et -1 sinon
+  **/
   for (int i = 0; i < limite_table; i++) {
     if (strcmp(id, tab[i].id) == 0) {
       return i;
@@ -175,7 +259,11 @@ int rechercher_var(char *id, tab_var *tab, int limite_table) {
   return -1;
 }
 
-void invalider_var(ast* p, tab_var* tab, int limite_table) {
+static void invalider_var(ast* p, tab_var* tab, int limite_table) {
+  /**
+    Si une variable est modifié ou pointé dans le corps alors on passe valide a 0
+    car sa valeur n'est pas constante
+  **/
   if (p == NULL) {
     return;
   }
@@ -192,7 +280,11 @@ void invalider_var(ast* p, tab_var* tab, int limite_table) {
 }
 
 
-void remplacer_var(ast* p, tab_var* tab, int limite_table) {
+static void remplacer_var(ast* p, tab_var* tab, int limite_table) {
+  /**
+   Remplace chaque variable valide (valide = 1) par sa valeur
+   (VAR x = 2; n'a jamais été modifié donc on remplace x + 2 par 2 + 2)
+  **/
   if (p == NULL) {
     return;
   }
@@ -209,7 +301,11 @@ void remplacer_var(ast* p, tab_var* tab, int limite_table) {
   }
 }
 
-void supprimer_constantes_morte(ast* p, tab_var *tab, int limite_table) {
+static void supprimer_constantes_morte(ast* p, tab_var *tab, int limite_table) {
+  /**
+    Supprime les declarations qui ne sont plus utile apres optimisation (remplacé par leur valeur)
+    ainsi que les variable jamais utilisé
+  **/
   if (p == NULL){
     return;
   }
@@ -217,6 +313,7 @@ void supprimer_constantes_morte(ast* p, tab_var *tab, int limite_table) {
       p->filsG->type == AST_INIT) {
     int i = rechercher_var(p->filsG->id, tab, limite_table);
     if (i != -1 && tab[i].valide) {
+      // si tab[i].valide est a 1 et i != -1 alors la variable a soit ete remplacer soit n'est jamais utilisé
       FreeAst(p->filsG);
       p->filsG = NULL;
     }
@@ -227,6 +324,15 @@ void supprimer_constantes_morte(ast* p, tab_var *tab, int limite_table) {
 }
 
 void opitimisation_variables(ast* p) {
+  /*
+   Option -O2
+   Optimise MAIN toutes les fonction/procedures séparement :
+    - Chaque bloc possède sa table de symbole reduite (id, valeur, valide)
+    - Remplie la table de p si c'est MAIN/PROC/FONCT et instancie valide a 1
+    - invalide toutes les variables pointé et/ou modifié
+    - remplace les variables restantes (a valeur constante) par leur valeur
+    - supprime les declarations de ces constantes
+   */
   if (p == NULL) {
     return;
   }

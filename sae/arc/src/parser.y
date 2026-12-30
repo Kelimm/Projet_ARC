@@ -243,6 +243,21 @@ static void print_file_error(char * prog, char *errmsg){
 	  prog, errmsg);
 }
 
+void print_ligne_erreur(char* fichier, int num_ligne){
+  FILE *f = fopen(fichier, "r");
+  if (f == NULL) return;
+  char buff[256];
+  int n = 1;
+  while (fgets(buff, sizeof(buff), f) != NULL) {
+    if (n == num_ligne){
+      fprintf(stderr, "\t%d: %s", num_ligne, buff);
+      break;
+    }
+    n++;
+  }
+  fclose(f);
+}
+
 void yyerror(const char * s)
 {
   fprintf(stderr, "%s:%d: erreur syntaxique: %s\n", srcname, yylloc.first_line, s);
