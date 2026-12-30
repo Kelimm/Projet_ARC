@@ -89,6 +89,21 @@ void optimisation_constantes(ast*p){
             opti = 1;
             break;
         }
+      } else if (p->filsD == NULL &&
+          p->op == '~' &&
+          p->filsG != NULL &&
+          p->filsG->type == AST_OP &&
+          p->filsG->op == '~' &&
+          p->filsG->filsG != NULL
+          ) {
+          // Optimisation des ~ en cascade 2 par 2
+          // Permet d'optimiser sur les variablies non constantes
+          // contrairement au premier
+          ast* fils = p->filsG;
+          ast* petit_fils = p->filsG->filsG;
+          *p = *petit_fils;
+          free(fils);
+          free(petit_fils);
       }
     }
   else if (p->type == AST_COMP &&
