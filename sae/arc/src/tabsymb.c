@@ -5,6 +5,7 @@
 
 noeud_table *liste = NULL;
 extern char srcname[64];//var de parser
+extern int mode_objet;
 
 void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n,int ligne){
   for(int i=1;i<n->limite_table;i++){
@@ -24,6 +25,7 @@ void check_existence(char* id,TypeSymbole type, int taille,noeud_table *n,int li
   n->table[n->limite_table].nb_lectures = 0;
   n->table[n->limite_table].nb_ecritures = 0;
   n->table[n->limite_table].ligne = ligne; //mise a jour dans check existence
+  n->table[n->limite_table].est_externe = 0; // mis a 1 dans enregistrer_signatures pour les prototypes extern
   if (type != FONCTION && type != PROCEDURE) {
     n->table[n->limite_table].offset = n->case_libre; //on stock dans case libre la pose de la case libre dans ts et elel nous servira de offset en partant de FP dans codegen
     n->case_libre += taille;
@@ -142,13 +144,14 @@ void verifier_variables_inutilisees(noeud_table *liste) { //appelé dans parser
     for (int i = 1; i < t->limite_table; i++) {
       identificateur *sym = &t->table[i];
       if (sym->type == FONCTION){ //code mort de fonctions c'est a dire celle jamais appelé mais initialisé
-        if (sym->nb_lectures == 0) {
+        // en mode objet une fonction exportee est appelee depuis un autre fichier
+        if (sym->nb_lectures == 0 && !mode_objet && !sym->est_externe) {
           fprintf(stderr, "%s:%d: avertissement: fonction '%s' jamais appelee\n",srcname, sym->ligne, sym->id);
         }
         continue;
       }
       else if (sym->type == PROCEDURE) {
-        if (sym->nb_lectures == 0) {
+        if (sym->nb_lectures == 0 && !mode_objet && !sym->est_externe) {
           fprintf(stderr, "%s:%d: avertissement: procedure '%s' jamais appelee\n",srcname, sym->ligne, sym->id);
         }
         continue;

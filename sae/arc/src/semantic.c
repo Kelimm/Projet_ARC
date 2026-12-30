@@ -59,6 +59,16 @@ static void enregistrer_signatures(ast *p) { //enregistrement dans la table de s
     check_existence(p->id, FONCTION, compter_params(p->filsG), ptr_global,p->ligne);
   } else if (p->type == AST_PROC) {
     check_existence(p->id, PROCEDURE, compter_params(p->filsG), ptr_global,p->ligne);
+  // enregistre la signature du prototype externe comme une fonction ou procedure pour verifier les appels avec la meme convention d appel
+  // la vraie liaison se fera par le nom au moment du link entre extern et export des fichiers objets
+  } else if (p->type == AST_EXTERN_FONCT) {
+    check_existence(p->id, FONCTION, compter_params(p->filsG), ptr_global, p->ligne);
+    int idx = rechercher_id(p->id, ptr_global);
+    if (idx != -1) ptr_global->table[idx].est_externe = 1;
+  } else if (p->type == AST_EXTERN_PROC) {
+    check_existence(p->id, PROCEDURE, compter_params(p->filsG), ptr_global, p->ligne);
+    int idx = rechercher_id(p->id, ptr_global);
+    if (idx != -1) ptr_global->table[idx].est_externe = 1;
   }
 }
 
@@ -159,7 +169,9 @@ void semantic(ast* p)
   case AST_MAIN:
     ts_courant = ptr_main; //la ts_courante est main
     semantic(p->filsG);
-    semantic(p->filsD); //pas de codelen car pas de code supplementaire
+    semantic(p->filsD);
+    int nb_locales_main = compter_locales_sem(p->filsG);
+    p->codelen = 2 + (nb_locales_main > 0 ? 3 : 0) + (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0) + 1;
     break;
   case AST_RETOUR:
     semantic(p->filsG);
@@ -204,6 +216,11 @@ void semantic(ast* p)
     p->codelen = (p->filsD ? p->filsD->codelen : 0) + 6 + (nb_args > 0 ? 3 : 0);
     break;
     }
+  // un prototype externe ne genere pas de code ici son code ram deja compile viendra d un autre fichier objet au link
+  case AST_EXTERN_FONCT:
+  case AST_EXTERN_PROC:
+    p->codelen = 0;
+    break;
   case AST_PROC:
   case AST_FONCT:{
     noeud_table *ancienne = ts_courant; //permet de gerer les fonction imbrique

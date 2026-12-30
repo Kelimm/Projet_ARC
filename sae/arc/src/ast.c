@@ -315,6 +315,17 @@ ast* CreerNoeudAppelProcedure(char* id, ast* args){
   return p;
 }
 
+// cree un prototype sans corps pour que le semantique connaisse la signature avant le link
+ast* CreerNoeudExtern(int type, char* id, ast* params){
+  ast* p = InitNoeud();
+  p->type = type;
+  strcpy(p->type_str, type == AST_EXTERN_FONCT ? "EXT_FONCT" : "EXT_PROC");
+  strcpy(p->id, id);
+  p->filsG = params;
+  p->filsD = NULL;
+  return p;
+}
+
 
 int indentation = -1;
 void PrintAst(ast * p){
@@ -371,6 +382,11 @@ void PrintAst(ast * p){
     PrintID(p, indent);
     PrintAst(p->filsG);
     PrintAst(p->filsD);
+    break;
+  case AST_EXTERN_FONCT:
+  case AST_EXTERN_PROC:
+    PrintID(p, indent);
+    PrintAst(p->filsG);
     break;
   case AST_PARAM:
     PrintID(p, indent);

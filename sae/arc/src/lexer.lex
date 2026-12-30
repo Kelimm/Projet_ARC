@@ -46,6 +46,7 @@ IDENT           [a-zA-Z][a-zA-Z0-9]*
 "DEBUT" {return DEBUT;}
 "FIN"   {return FIN;}
 "ALGO"  {return ALGO;}
+"EXTERN" {return EXTERN;} // prototype d une fonction ou procedure definie dans un autre fichier
 "MAIN"  {return MAIN;}
 "SI" {return SI;}
 "ALORS" {return ALORS;}

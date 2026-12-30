@@ -7,6 +7,7 @@
   #include "codegen.h"
   #include "tabsymb.h"
   #include "optimizer.h"
+   #include "linker.h"
   extern int yylex();
   static void print_file_error(char * s, char *errmsg);
   void yyerror(const char * s);
@@ -15,6 +16,7 @@
   char exename[64] = "out.ram";
   FILE * exefile;
   int opti = 0;
+  int mode_objet = 0; // 1 si -c pour generer un fichier objet relogeable (.o)
 %}
 //dans l'union on met ce que peut etre un $$
 %union{
@@ -28,7 +30,7 @@
 
 %token <nb> NB
 %token <id> ID
-%token VAR TQ FAIRE FTQ DEBUT FIN ALGO MAIN RETOUR SI ALORS SINON FSI VRAI FAUX ET OU NON
+%token VAR TQ FAIRE FTQ DEBUT FIN ALGO EXTERN MAIN RETOUR SI ALORS SINON FSI VRAI FAUX ET OU NON
 %token EGAL "==" DIFF "!=" INF "<" SUP ">" INFEG "<=" SUPEG ">="
 //type que prendre exp
 %type <ptr> EXP AFF Instruction Liste_Instruction Liste_Declaration Declaration Liste_Initialisation Initialisation TANTQUE ListeDeclaG CONDITION
@@ -49,7 +51,9 @@
 
 %%
 
+// main est optionnel pour pouvoir compiler un module seul qui ne fournit que des fonctions ou procedures
 PROG : ListeDeclaG ListeFonction ProgMAIN {arbre = CreerProg($1,$2,$3);}
+     | ListeDeclaG ListeFonction          {arbre = CreerProg($1,$2,NULL);}
 ;
 
 ListeDeclaG : Declaration ListeDeclaG {$$ = CreerNoeudListeInit($1,$2); }
@@ -74,6 +78,13 @@ Fonction : ALGO ID'('Parametre')'
            Liste_Instruction
            FIN
 { $$ = CreerNoeudProcedure($2, $4, $6, $8); $$->ligne = @2.first_line;}
+// place dans fonction pour reutiliser listefonction ast_lf et enregistrer_signatures sans ajouter de nouvelle regle
+// extern permet au semantique de connaitre le nom le type et le nb de params quand le fichier est compile seul sans lire le fichier objet
+// retourner sert a differencier une fonction qui utilise reg_ret d une procedure car le langage n a pas de type de retour
+| EXTERN ALGO ID'('Parametre')' RETOUR ';'
+{ $$ = CreerNoeudExtern(AST_EXTERN_FONCT, $3, $5); $$->ligne = @3.first_line; }
+| EXTERN ALGO ID'('Parametre')' ';'
+{ $$ = CreerNoeudExtern(AST_EXTERN_PROC, $3, $5); $$->ligne = @3.first_line; }
 ;
 
 /*
@@ -176,8 +187,16 @@ AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1); $$->ligne = @1.first_line;}
 //pour tester on fait ./arc nom_fichier_test
 %%
 
+static int est_objet(char *nom) {
+  int n = strlen(nom);
+  return n >= 2 && nom[n - 2] == '.' && nom[n - 1] == 'o';
+}
+
 int main( int argc, char * argv[] ) {
   extern FILE *yyin;
+  int a_sortie = 0;
+  char *objets[64];
+  int nb_objets = 0;
   srcname[0] = '\0';
 
   for (int i = 1; i < argc; i++) {
@@ -185,12 +204,21 @@ int main( int argc, char * argv[] ) {
           opti = 1;
         } else if (strcmp(argv[i], "-O2") == 0){
           opti = 2;
+        } else if (strcmp(argv[i], "-c") == 0){
+          mode_objet = 1;
         } else if (strcmp(argv[i], "-o") == 0) {
           if (i + 1 >= argc){
             print_file_error(argv[0], "nom de fichier manquant apres -o");
             exit(1);
           }
           strcpy(exename, argv[++i]);
+          a_sortie = 1;
+        } else if (est_objet(argv[i])) {
+          if (nb_objets >= 64) {
+            print_file_error(argv[0], "trop de fichiers objets (max 64)");
+            exit(1);
+          }
+          objets[nb_objets++] = argv[i];
         } else if (srcname[0] == '\0') {
           strcpy(srcname, argv[i]);
         } else {
@@ -199,6 +227,19 @@ int main( int argc, char * argv[] ) {
           print_file_error(argv[0], errmsg);
           exit(1);
         }
+  }
+
+  // si on a des fichiers .o, on lie directement sans passer par yyparse
+  if (nb_objets > 0) {
+    if (mode_objet || srcname[0] != '\0') {
+      print_file_error(argv[0], "ne pas melanger fichiers .o avec -c ou un fichier .algo");
+      exit(1);
+    }
+    return lier_objets(objets, nb_objets, exename);
+  }
+
+  if (mode_objet && !a_sortie) {
+    strcpy(exename, "out.o");
   }
   if (srcname[0] == '\0') {
     print_file_error(argv[0], "Veuillez preciser un fichier en entrée");
@@ -234,7 +275,6 @@ int main( int argc, char * argv[] ) {
   FreeAst(arbre);
   fclose(yyin);
 }
-
 
 
 static void print_file_error(char * prog, char *errmsg){
