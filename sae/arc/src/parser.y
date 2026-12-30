@@ -14,6 +14,7 @@
   char srcname[64];
   char exename[64] = "out.ram";
   FILE * exefile;
+  int opti = 0;
 %}
 //dans l'union on met ce que peut etre un $$
 %union{
@@ -177,7 +178,6 @@ AFF : ID '=' EXP {$$ = CreerNoeudAFF('=',$3,$1); $$->ligne = @1.first_line;}
 
 int main( int argc, char * argv[] ) {
   extern FILE *yyin;
-  int opti = 0;
   srcname[0] = '\0';
 
   for (int i = 1; i < argc; i++) {

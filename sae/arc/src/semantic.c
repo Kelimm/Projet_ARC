@@ -5,6 +5,7 @@
 #include"semantic.h"
 
 extern char srcname[64]; //var definie dans le parser
+extern int opti; // niveau d'optimisation defini dans le parser (-O1, -O2)
 static table_symbole ts_global; //definitons des tables + pointeur courant et pointeur sur les tabgles global et main
 static table_symbole ts_main;
 noeud_table *ptr_global = NULL;
@@ -124,11 +125,23 @@ void semantic(ast* p)
     break;
   case AST_TQ: //on calcul la longeur du tq, pas d'action special a part appeler les enfants
     semantic(p->filsG);
-    if (p->filsG != NULL && p->filsG->type == AST_NB && p->filsG->valeur == 0 && p->filsD != NULL) { //si 0 alors quoi qu'il arrive on ne rentrera jamais dans la boucle, on ne bloque pas si le corps est vide
-      fprintf(stderr, "%s:%d: avertissement: code mort (boucle jamais executee)\n",
-              srcname, p->ligne);
-    }
     semantic(p->filsD);
+    if (p->filsG != NULL && p->filsG->type == AST_NB && p->filsG->valeur == 0) {
+      if (p->filsD != NULL) { //si 0 alors quoi qu'il arrive on ne rentrera jamais dans la boucle, on ne bloque pas si le corps est vide
+        fprintf(stderr, "%s:%d: avertissement: code mort (boucle jamais executee)\n",
+                srcname, p->ligne);
+      }
+      if (opti > 0) {
+        FreeAst(p->filsG);
+        FreeAst(p->filsD);
+        p->type = AST_LI;
+        strcpy(p->type_str, "LI");
+        p->filsG = NULL;
+        p->filsD = NULL;
+        p->codelen = 0;
+        break;
+      }
+    }
     p->codelen = p->filsG->codelen + (p->filsD ? p->filsD->codelen : 0) + 8;
     break;
   case AST_PROG: //on fais pointer les pointeurs de table sur les bonnes tables
@@ -234,6 +247,20 @@ void semantic(ast* p)
       } else if (p->filsG->valeur != 0 && sinon != NULL) { //si vrai on saute pas au debut mais apres le alors
         fprintf(stderr, "%s:%d: avertissement: code mort (branche sinon jamais executee)\n",
                 srcname, p->ligne);
+      }
+      if (opti > 0) {
+        ast* corps = p->filsD;
+        ast* vivant = (p->filsG->valeur == 0) ? sinon : alors;
+        ast* mort   = (p->filsG->valeur == 0) ? alors : sinon;
+        FreeAst(p->filsG);
+        FreeAst(mort);
+        free(corps); // libere seulement AST_SI_CORPS, pas la branche vivante
+        p->type = AST_LI;
+        strcpy(p->type_str, "LI");
+        p->filsG = vivant;
+        p->filsD = NULL;
+        p->codelen = vivant ? vivant->codelen : 0;
+        break;
       }
     }
 
