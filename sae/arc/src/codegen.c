@@ -6,10 +6,44 @@
 #include "codegen.h"
 
 extern FILE *exefile;
+extern int mode_objet;
 int numligne = 0;
 int nb_params_courant = 0;
 noeud_table *ts_courante = NULL;
 noeud_table *ts_global = NULL;
+
+// ecrit un saut interne (jump jumz juml jumg)
+// avant la compilation separee ces adresses etaient ecrites en dur car un seul fichier commencait toujours a la ligne 0
+// avec la compilation separee un module peut etre place plus loin dans le ram final donc on prefixe par REL: pour que le linker ajoute +base sans toucher aux vrais nombres
+//on a donc du rempalcer tout les JUMP des tq etc par ca pour calculer leur decalage a chaque fois
+static void ecrire_saut(const char *op, int addr) {
+  if (mode_objet) {
+    fprintf(exefile, "%s REL:%d\n", op, addr);
+  } else {
+    fprintf(exefile, "%s %d\n", op, addr);
+  }
+}
+
+// ecrit le chargement de l adresse de retour avant un appel de fonction ou procedure
+// en mode objet RET: evite de confondre une adresse de retour avec un entier ordinaire LOAD #n
+static void ecrire_addr_retour(int addr) {
+  if (mode_objet) {
+    fprintf(exefile, "LOAD #RET:%d\n", addr);
+  } else {
+    fprintf(exefile, "LOAD #%d\n", addr);
+  }
+}
+
+// ecrit un acces a une variable globale (ou son adresse si imm vaut 1)
+// en mode objet GLOB: permet au linker de decaler les cases memoire si plusieurs fichiers ont des globales
+// hors mode objet on ajoute les 4 registres reserves ici (en mode objet linker.c ajoute 4 + base_globale)
+static void ecrire_globale(const char *op, int imm, int off) {
+  if (mode_objet) {
+    fprintf(exefile, "%s %sGLOB:%d\n", op, imm ? "#" : "", off);
+  } else {
+    fprintf(exefile, "%s %s%d\n", op, imm ? "#" : "", 4 + off);
+  }
+}
 
 // table de symbole ne gere plus les valeurs elle sert juste a instancier les variables depuis l'ast dans la bonne table de symbole
 //toutes les variables sont stocké dans la pile et on retrouve leurs valeurs grace a la fonction offset qui part de l'adresse de depart des local
@@ -62,7 +96,7 @@ static int offset_var(char *id, int *est_global) {
         idx = rechercher_id(id, ts_global);
         if (idx != -1) {
             *est_global = 1;
-            return 4 + ts_global->table[idx].offset; // 4 registres réservés au départ (1..4) et idx commence à 1
+            return ts_global->table[idx].offset; // offset brut (sans +4) ajoute par ecrire_globale ou linker.c
         }
     }
 
@@ -79,9 +113,9 @@ void codegen(ast *p)
       if (p->op == '!') {
         codegen(p->filsG);
         fprintf(exefile, "LOAD @%d\n", REG_SP);
-        fprintf(exefile, "JUMZ %d\n", numligne + 4);
+        ecrire_saut("JUMZ", numligne + 4);
         fprintf(exefile, "LOAD #0\n"); //cas vrai donc on inverse
-        fprintf(exefile, "JUMP %d\n", numligne + 5); //saut au load 
+        ecrire_saut("JUMP", numligne + 5); //saut au load 
         fprintf(exefile, "LOAD #1\n"); //cas faux on met 1 pour inverser 
         fprintf(exefile, "STORE @%d\n", REG_SP);
         numligne += 6;
@@ -116,21 +150,21 @@ void codegen(ast *p)
         case '/': fprintf(exefile, "DIV %d\n", REG_TMP); numligne += 1; break;
 	case '%': fprintf(exefile, "MOD %d\n", REG_TMP); numligne += 1; break;
 	case '&':
-          fprintf(exefile, "JUMZ %d\n", numligne + 5); //saute direct a la fin car sera 0 de sur
+          ecrire_saut("JUMZ", numligne + 5); //saute direct a la fin car sera 0 de sur
           fprintf(exefile, "LOAD %d\n", REG_TMP);
-          fprintf(exefile, "JUMZ %d\n", numligne + 5); //test de la deuxieme valeur pour deduire la valeur
+          ecrire_saut("JUMZ", numligne + 5); //test de la deuxieme valeur pour deduire la valeur
           fprintf(exefile, "LOAD #1\n");
-          fprintf(exefile, "JUMP %d\n", numligne + 6); //saute le jump 0
+          ecrire_saut("JUMP", numligne + 6); //saute le jump 0
           fprintf(exefile, "LOAD #0\n");
           numligne += 6;
           break;
         case '|':
-          fprintf(exefile, "JUMZ %d\n", numligne + 2); //on prend en compte que y en a un qui vaut 0 
-          fprintf(exefile, "JUMP %d\n", numligne + 4); //sera vrai quoi qu'il arrive
+          ecrire_saut("JUMZ", numligne + 2); //on prend en compte que y en a un qui vaut 0 
+          ecrire_saut("JUMP", numligne + 4); //sera vrai quoi qu'il arrive
           fprintf(exefile, "LOAD %d\n", REG_TMP);
-          fprintf(exefile, "JUMZ %d\n", numligne + 6); //Si aussi 0 alors les deux faux
+          ecrire_saut("JUMZ", numligne + 6); //Si aussi 0 alors les deux faux
           fprintf(exefile, "LOAD #1\n");
-          fprintf(exefile, "JUMP %d\n", numligne + 7);
+          ecrire_saut("JUMP", numligne + 7);
           fprintf(exefile, "LOAD #0\n");
           numligne += 7;
 	  break;
@@ -146,7 +180,7 @@ void codegen(ast *p)
       int off = offset_var(p->id, &est_global); //verifie si on a une variable local ou global et calcul sa position dans la pile
       //gestion de la pile en fonction 
       if (est_global) {
-        fprintf(exefile, "LOAD %d\n", off);
+        ecrire_globale("LOAD", 0, off);
 	numligne += 1;
     } else if (off < 0) {
         fprintf(exefile, "LOAD 3\n");
@@ -171,7 +205,7 @@ void codegen(ast *p)
       int off = offset_var(p->id, &est_global);//pareil que pour id
       if (est_global) { //si var global
 	fprintf(exefile, "LOAD @%d\n", REG_SP);
-	fprintf(exefile, "STORE %d\n",off);
+	ecrire_globale("STORE", 0, off);
 	numligne += 2 ;
       } else if (off < 0) { //si parametre
         fprintf(exefile, "LOAD 3\n");
@@ -201,7 +235,8 @@ void codegen(ast *p)
         int est_global = 0;
         int off = offset_var(p->id, &est_global);
         if (est_global) {
-          fprintf(exefile, "LOAD @%d\nSTORE %d\n", REG_SP, off);
+          fprintf(exefile, "LOAD @%d\n", REG_SP);
+          ecrire_globale("STORE", 0, off);
           numligne += 2;
         } else if (off < 0) {
           fprintf(exefile, "LOAD %d\nSUB #%d\nSTORE %d\nLOAD @%d\nSTORE @%d\n",
@@ -229,13 +264,17 @@ void codegen(ast *p)
       fprintf(exefile, "LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
       fprintf(exefile, "LOAD %d\n", REG_TMP);
       numligne += 6;
-      fprintf(exefile, "JUMZ %d\n", numligne + (p->filsD ? p->filsD->codelen : 0) + 2); //si cond non valide on saute a la fin du tq filsg est deja dans num ligne +2 pour les 2 jump
+      ecrire_saut("JUMZ", numligne + (p->filsD ? p->filsD->codelen : 0) + 2); //si cond non valide on saute a la fin du tq filsg est deja dans num ligne +2 pour les 2 jump
       numligne ++;
       codegen(p->filsD);
-      fprintf(exefile, "JUMP %d\n",num_d);//retour avant la condition
+      ecrire_saut("JUMP", num_d);//retour avant la condition
       numligne ++;
       break;
     }
+    // ne genere rien pour un prototype externe son code est dans un autre fichier objet et son adresse sera resolue par le linker via son nom
+    case AST_EXTERN_FONCT:
+    case AST_EXTERN_PROC:
+      break;
     case AST_PROC:
     case AST_FONCT:{
       int dx_f = rechercher_id(p->id, ts_global);
@@ -295,9 +334,12 @@ void codegen(ast *p)
       numligne += 5;
       break;
     case AST_LF_MAIN: // on met le jump vers le main avant d'ecrire le code ram de toutes les fonctions, pas de jump si pas de fonction
-      if (p->filsG != NULL) {
+      // en mode objet le linker ecrit le saut initial vers main apres avoir assemble tous les fichiers objet
+      if (!mode_objet && p->filsG != NULL) {
 	fprintf(exefile, "JUMP %d\n", numligne + p->filsG->codelen + 1);
 	numligne++;
+	codegen(p->filsG);
+      } else {
 	codegen(p->filsG);
       }
       codegen(p->filsD);
@@ -325,8 +367,16 @@ void codegen(ast *p)
       // Empiler l'adresse de retour et sauter
       int addr_ret = numligne + 6;
       fprintf(exefile, "LOAD %d\nADD #1\nSTORE %d\n", REG_SP, REG_SP);
-      fprintf(exefile, "LOAD #%d\nSTORE @%d\n", addr_ret, REG_SP);
-      fprintf(exefile, "JUMP %d\n", addr_fonct);
+      // ecrire_addr_retour ajoute RET: pour que le linker ajoute +base si ce fichier n est pas place a la ligne 0 (y compris un module sans main)
+      ecrire_addr_retour(addr_ret);
+      fprintf(exefile, "STORE @%d\n", REG_SP);
+      // le jump ne passe pas par ecrire_addr_retour car il vise une autre fonction qui peut etre dans un autre fichier
+      // en mode objet on ecrit donc le nom de la procedure pour que le linker le remplace par base du module cible + offset
+      if (mode_objet) {
+        fprintf(exefile, "JUMP %s\n", p->id);
+      } else {
+        fprintf(exefile, "JUMP %d\n", addr_fonct);
+      }
       numligne += 6;
 
       if (nb_args > 0) { //On depile les arguments car apres appel on en a plus besoin
@@ -347,8 +397,13 @@ void codegen(ast *p)
       // Empiler l'adresse de retour et sauter
       int addr_ret = numligne + 6;
       fprintf(exefile, "LOAD %d\nADD #1\nSTORE %d\n", REG_SP, REG_SP);
-      fprintf(exefile, "LOAD #%d\nSTORE @%d\n", addr_ret, REG_SP);
-      fprintf(exefile, "JUMP %d\n", addr_fonct);
+      ecrire_addr_retour(addr_ret);
+      fprintf(exefile, "STORE @%d\n", REG_SP);
+      if (mode_objet) {
+        fprintf(exefile, "JUMP %s\n", p->id);
+      } else {
+        fprintf(exefile, "JUMP %d\n", addr_fonct);
+      }
       numligne += 6;
 
       if (nb_args > 0) { //On depile les arguments car apres appel on en a plus besoin
@@ -366,6 +421,50 @@ void codegen(ast *p)
       ts_global = chercher_table(liste, "GLOBAL");
       ts_courante = ts_global; //la courante est globale pour l'instant
       nb_params_courant = 0;
+
+      if (mode_objet) {
+        int a_main = (p->filsD != NULL && p->filsD->filsD != NULL) ? 1 : 0;
+        int len_foncts = (p->filsD != NULL && p->filsD->filsG != NULL) ? p->filsD->filsG->codelen : 0;
+        int len_main = a_main ? p->filsD->filsD->codelen : 0;
+        int taille_init = p->filsG ? p->filsG->codelen : 0;
+        int nb_glob = ts_global->case_libre - 1;
+        int decalage_main = a_main ? len_foncts : -1;
+
+        // les fonctions sont placees a partir de 0 dans la section code du fichier objet
+        if (p->filsD != NULL && p->filsD->filsG != NULL) {
+          calculer_adresses_fonctions(p->filsD->filsG, 0);
+        }
+
+        // ecrit l en tete objet avec les fonctions exportees et les prototypes externes
+        fprintf(exefile, "A_MAIN %d\n", a_main);
+        fprintf(exefile, "DECALAGE_MAIN %d\n", decalage_main);
+        fprintf(exefile, "GLOBALES %d\n", nb_glob);
+        fprintf(exefile, "TAILLE_INIT %d\n", taille_init);
+        fprintf(exefile, "TAILLE_CODE %d\n", len_foncts + len_main);
+        for (int i = 1; i < ts_global->limite_table; i++) {
+          identificateur *sym = &ts_global->table[i];
+          if (sym->type == FONCTION || sym->type == PROCEDURE) {
+            const char *genre = (sym->type == FONCTION) ? "FONCTION" : "PROCEDURE";
+            if (sym->est_externe == 0) {
+              // exporte publie une fonction definie dans ce fichier objet avec son offset de depart dans code
+              // au link le linker calcule adresse finale = base du module + offset et la branche sur les externe du meme nom
+              fprintf(exefile, "EXPORTE %s %s %d %d\n", sym->id, genre, sym->taille, sym->val); //afin de retrouver dans link
+            }
+          }
+        }
+
+        // section init des globales : on remet numligne a 0 donc chaque REL: dans init est relatif au debut de init
+        fprintf(exefile, "INIT\n");
+        numligne = 0;
+        codegen(p->filsG);
+
+        // section code des fonctions et du main : on remet encore numligne a 0 pour ne pas compter les lignes de init
+        // comme ca init et code sont deux sections independantes que le linker peut placer chacune a sa base (base_init et base_code)
+        fprintf(exefile, "CODE\n");
+        numligne = 0;
+        codegen(p->filsD);
+        break;
+      } //code et init a 0 seulement en mode objet
 
       int addr_fonctions = 4 + (p->filsG ? p->filsG->codelen : 0) + 1; //point de depart de la premiere fonctions
       if (p->filsD != NULL && p->filsD->filsG != NULL) {
@@ -417,16 +516,18 @@ void codegen(ast *p)
 
       if (strcmp(p->comp, "==") == 0) {
         // == : si a - b == 0 -> 1, sinon 0
-        fprintf(exefile, "JUMZ %d\n", numligne + 3);
-        fprintf(exefile, "LOAD #0\nJUMP %d\n", numligne + 4);
+        ecrire_saut("JUMZ", numligne + 3);
+        fprintf(exefile, "LOAD #0\n");
+        ecrire_saut("JUMP", numligne + 4);
         fprintf(exefile, "LOAD #1\n");
         fprintf(exefile, "STORE @%d\n", REG_SP);
         numligne += 5;
       }
       else if (strcmp(p->comp, "!=") == 0) {
         // != : si a - b == 0 -> 0, sinon 1
-        fprintf(exefile, "JUMZ %d\n", numligne + 3);
-        fprintf(exefile, "LOAD #1\nJUMP %d\n", numligne + 4);
+        ecrire_saut("JUMZ", numligne + 3);
+        fprintf(exefile, "LOAD #1\n");
+        ecrire_saut("JUMP", numligne + 4);
         fprintf(exefile, "LOAD #0\n");
         fprintf(exefile, "STORE @%d\n", REG_SP);
         numligne += 5;
@@ -434,8 +535,9 @@ void codegen(ast *p)
 
       else if (strcmp(p->comp, "<") == 0) {
         // < : si a - b < 0 -> 1, sinon 0
-        fprintf(exefile, "JUML %d\n", numligne + 3);
-        fprintf(exefile, "LOAD #0\nJUMP %d\n", numligne + 4);
+        ecrire_saut("JUML", numligne + 3);
+        fprintf(exefile, "LOAD #0\n");
+        ecrire_saut("JUMP", numligne + 4);
         fprintf(exefile, "LOAD #1\n");
         fprintf(exefile, "STORE @%d\n", REG_SP);
         numligne += 5;
@@ -443,8 +545,9 @@ void codegen(ast *p)
 
       else if (strcmp(p->comp, ">") == 0) {
         // > : si a - b > 0 -> 0, sinon 1
-        fprintf(exefile, "JUMG %d\n", numligne + 3);
-        fprintf(exefile, "LOAD #0\nJUMP %d\n", numligne + 4);
+        ecrire_saut("JUMG", numligne + 3);
+        fprintf(exefile, "LOAD #0\n");
+        ecrire_saut("JUMP", numligne + 4);
         fprintf(exefile, "LOAD #1\n");
         fprintf(exefile, "STORE @%d\n", REG_SP);
         numligne += 5;
@@ -452,8 +555,9 @@ void codegen(ast *p)
 
       else if (strcmp(p->comp, ">=") == 0) {
         // >= : si a - b < 0 -> 0, sinon 1
-        fprintf(exefile, "JUML %d\n", numligne + 3);
-        fprintf(exefile, "LOAD #1\nJUMP %d\n", numligne + 4);
+        ecrire_saut("JUML", numligne + 3);
+        fprintf(exefile, "LOAD #1\n");
+        ecrire_saut("JUMP", numligne + 4);
         fprintf(exefile, "LOAD #0\n");
         fprintf(exefile, "STORE @%d\n", REG_SP);
         numligne += 5;
@@ -461,8 +565,9 @@ void codegen(ast *p)
 
       else if (strcmp(p->comp, "<=") == 0) {
         // > : si a - b > 0 -> 0, sinon 1
-        fprintf(exefile, "JUMG %d\n", numligne + 3);
-        fprintf(exefile, "LOAD #1\nJUMP %d\n", numligne + 4);
+        ecrire_saut("JUMG", numligne + 3);
+        fprintf(exefile, "LOAD #1\n");
+        ecrire_saut("JUMP", numligne + 4);
         fprintf(exefile, "LOAD #0\n");
         fprintf(exefile, "STORE @%d\n", REG_SP);
         numligne += 5;
@@ -494,16 +599,16 @@ void codegen(ast *p)
 
       if (sinon == NULL) {
         // + 1 car on compte la ligne du JUMZ car numligne incrementé après
-        fprintf(exefile, "JUMZ %d\n", numligne + len_alors + 1);
+        ecrire_saut("JUMZ", numligne + len_alors + 1);
         numligne++;
         codegen(alors);
       } else {
         // + 2 car on saute apres le JUMP et comme au dessus on compte JUMZ
-        fprintf(exefile, "JUMZ %d\n", numligne + len_alors + 2);
+        ecrire_saut("JUMZ", numligne + len_alors + 2);
         numligne++;
         codegen(alors);
         // + 1 car on compte que JUMP comme pour le premier JUMZ
-        fprintf(exefile, "JUMP %d\n", numligne + len_sinon + 1);
+        ecrire_saut("JUMP", numligne + len_sinon + 1);
         numligne++;
         codegen(sinon);
       }
@@ -519,8 +624,10 @@ void codegen(ast *p)
     if (!est_global) {
       fprintf(exefile, "ADD %d\n", REG_FP);
       numligne++;
+      fprintf(exefile, "ADD #%d\n", off);
+    } else {
+      ecrire_globale("ADD", 1, off);
     }
-    fprintf(exefile, "ADD #%d\n", off);
     fprintf(exefile, "STORE %d\n", REG_TMP);
     fprintf(exefile, "LOAD @%d\nSTORE @%d\n", REG_TMP, REG_SP);
     numligne += 5;
@@ -536,8 +643,10 @@ void codegen(ast *p)
       if (!est_global) {
         fprintf(exefile, "ADD %d\n", REG_FP);
         numligne++;
+        fprintf(exefile, "ADD #%d\n", off);
+      } else {
+        ecrire_globale("ADD", 1, off);
       }
-      fprintf(exefile, "ADD #%d\n", off);
       fprintf(exefile, "STORE %d\n", REG_TMP);
       fprintf(exefile, "LOAD %d\nSUB #1\nSTORE %d\n", REG_SP, REG_SP);
       fprintf(exefile, "LOAD @%d\nSTORE @%d\n", REG_SP, REG_TMP);
@@ -554,8 +663,9 @@ void codegen(ast *p)
     fprintf(exefile, "LOAD %d\nADD #1\nSTORE %d\n", REG_SP, REG_SP);
     numligne += 3;
     if (est_global) {
-      // global adresse absolue = off (2 lignes total = 5)
-      fprintf(exefile, "LOAD #%d\nSTORE @%d\n", off, REG_SP);
+      // global adresse absolue = 4 + base_globale + off (2 lignes total = 5)
+      ecrire_globale("LOAD", 1, off);
+      fprintf(exefile, "STORE @%d\n", REG_SP);
       numligne += 2;
     } else if (off < 0) {
       // parametre fp - (-off) (3 lignes total = 6)
@@ -592,4 +702,3 @@ void codegen(ast *p)
   }
   }
 }
-

@@ -43,6 +43,8 @@ enum {AST_NB = 256,
   AST_DEREF_AFFECT,
   AST_PROC,
   AST_APPEL_PROC,
+  AST_EXTERN_FONCT, // prototype externe avec retour
+  AST_EXTERN_PROC, // prototype externe sans retour
 } ;
 
 typedef struct ast{
@@ -75,6 +77,7 @@ ast* CreerNoeudComp(char* comp, ast* p1, ast* p2);
 
 ast* CreerNoeudProcedure(char* id, ast* params, ast* decls, ast* instrs);
 ast* CreerNoeudAppelProcedure(char* id, ast* args);
+ast* CreerNoeudExtern(int type, char* id, ast* params);
 ast* CreerNoeudLectureTableau(char* id, ast* p1);
 ast* CreerNoeudAffectTableau(char* id, ast* p1, ast* p2);
 ast* CreerNoeudDeclaTableau(char *id, int taille);

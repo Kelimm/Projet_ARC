@@ -23,6 +23,7 @@ typedef struct identificateur {
     int nb_ecritures;
     int ligne;
     int offset; // pointe sur la premiere case de la variable
+    int est_externe; // 1 si prototype declare avec extern donc defini dans un autre fichier et relie par son nom au link
 } identificateur;
 #define TAILLE_TABLE 64
 

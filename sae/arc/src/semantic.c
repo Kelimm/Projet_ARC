@@ -5,6 +5,7 @@
 #include"semantic.h"
 
 extern char srcname[64]; //var definie dans le parser
+extern int opti; // niveau d'optimisation defini dans le parser (-O1, -O2)
 static table_symbole ts_global; //definitons des tables + pointeur courant et pointeur sur les tabgles global et main
 static table_symbole ts_main;
 noeud_table *ptr_global = NULL;
@@ -58,6 +59,16 @@ static void enregistrer_signatures(ast *p) { //enregistrement dans la table de s
     check_existence(p->id, FONCTION, compter_params(p->filsG), ptr_global,p->ligne);
   } else if (p->type == AST_PROC) {
     check_existence(p->id, PROCEDURE, compter_params(p->filsG), ptr_global,p->ligne);
+  // enregistre la signature du prototype externe comme une fonction ou procedure pour verifier les appels avec la meme convention d appel
+  // la vraie liaison se fera par le nom au moment du link entre extern et export des fichiers objets
+  } else if (p->type == AST_EXTERN_FONCT) {
+    check_existence(p->id, FONCTION, compter_params(p->filsG), ptr_global, p->ligne);
+    int idx = rechercher_id(p->id, ptr_global);
+    if (idx != -1) ptr_global->table[idx].est_externe = 1;
+  } else if (p->type == AST_EXTERN_PROC) {
+    check_existence(p->id, PROCEDURE, compter_params(p->filsG), ptr_global, p->ligne);
+    int idx = rechercher_id(p->id, ptr_global);
+    if (idx != -1) ptr_global->table[idx].est_externe = 1;
   }
 }
 
@@ -124,11 +135,23 @@ void semantic(ast* p)
     break;
   case AST_TQ: //on calcul la longeur du tq, pas d'action special a part appeler les enfants
     semantic(p->filsG);
-    if (p->filsG != NULL && p->filsG->type == AST_NB && p->filsG->valeur == 0 && p->filsD != NULL) { //si 0 alors quoi qu'il arrive on ne rentrera jamais dans la boucle, on ne bloque pas si le corps est vide
-      fprintf(stderr, "%s:%d: avertissement: code mort (boucle jamais executee)\n",
-              srcname, p->ligne);
-    }
     semantic(p->filsD);
+    if (p->filsG != NULL && p->filsG->type == AST_NB && p->filsG->valeur == 0) {
+      if (p->filsD != NULL) { //si 0 alors quoi qu'il arrive on ne rentrera jamais dans la boucle, on ne bloque pas si le corps est vide
+        fprintf(stderr, "%s:%d: avertissement: code mort (boucle jamais executee)\n",
+                srcname, p->ligne);
+      }
+      if (opti > 0) {
+        FreeAst(p->filsG);
+        FreeAst(p->filsD);
+        p->type = AST_LI;
+        strcpy(p->type_str, "LI");
+        p->filsG = NULL;
+        p->filsD = NULL;
+        p->codelen = 0;
+        break;
+      }
+    }
     p->codelen = p->filsG->codelen + (p->filsD ? p->filsD->codelen : 0) + 8;
     break;
   case AST_PROG: //on fais pointer les pointeurs de table sur les bonnes tables
@@ -146,7 +169,9 @@ void semantic(ast* p)
   case AST_MAIN:
     ts_courant = ptr_main; //la ts_courante est main
     semantic(p->filsG);
-    semantic(p->filsD); //pas de codelen car pas de code supplementaire
+    semantic(p->filsD);
+    int nb_locales_main = compter_locales_sem(p->filsG);
+    p->codelen = 2 + (nb_locales_main > 0 ? 3 : 0) + (p->filsG ? p->filsG->codelen : 0) + (p->filsD ? p->filsD->codelen : 0) + 1;
     break;
   case AST_RETOUR:
     semantic(p->filsG);
@@ -191,6 +216,11 @@ void semantic(ast* p)
     p->codelen = (p->filsD ? p->filsD->codelen : 0) + 6 + (nb_args > 0 ? 3 : 0);
     break;
     }
+  // un prototype externe ne genere pas de code ici son code ram deja compile viendra d un autre fichier objet au link
+  case AST_EXTERN_FONCT:
+  case AST_EXTERN_PROC:
+    p->codelen = 0;
+    break;
   case AST_PROC:
   case AST_FONCT:{
     noeud_table *ancienne = ts_courant; //permet de gerer les fonction imbrique
@@ -234,6 +264,20 @@ void semantic(ast* p)
       } else if (p->filsG->valeur != 0 && sinon != NULL) { //si vrai on saute pas au debut mais apres le alors
         fprintf(stderr, "%s:%d: avertissement: code mort (branche sinon jamais executee)\n",
                 srcname, p->ligne);
+      }
+      if (opti > 0) {
+        ast* corps = p->filsD;
+        ast* vivant = (p->filsG->valeur == 0) ? sinon : alors;
+        ast* mort   = (p->filsG->valeur == 0) ? alors : sinon;
+        FreeAst(p->filsG);
+        FreeAst(mort);
+        free(corps); // libere seulement AST_SI_CORPS, pas la branche vivante
+        p->type = AST_LI;
+        strcpy(p->type_str, "LI");
+        p->filsG = vivant;
+        p->filsD = NULL;
+        p->codelen = vivant ? vivant->codelen : 0;
+        break;
       }
     }
 
