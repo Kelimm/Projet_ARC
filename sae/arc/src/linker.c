@@ -163,11 +163,12 @@ int lier_objets(char **fichiers, int nb_fichiers, char *sortie) {
   int total_globales = 0;
   int total_init = 0;
   for (int i = 0; i < nb_fichiers; i++) {
-    lire_module(fichiers[i], &mods[i]);
-    mods[i].base_globale = total_globales;
-    total_globales += mods[i].nb_globales;
-    mods[i].base_init = 4 + total_init;
-    total_init += mods[i].taille_init;
+    module_objet *mod = &mods[i];
+    lire_module(fichiers[i], mod);
+    mod->base_globale = total_globales;
+    total_globales += mod->nb_globales;
+    mod->base_init = 4 + total_init;
+    total_init += mod->taille_init;
   }
 
   // calculer ou commence le code de chaque module et l adresse finale de chaque fonction exportee
@@ -175,14 +176,16 @@ int lier_objets(char **fichiers, int nb_fichiers, char *sortie) {
   int cur_code = 4 + total_init + 1; // jump vers main donc +1 cur code sera notre base code c'est a dire le point de depart de chaque fichier en adresse RAM
   int addr_main = 0;
   for (int i = 0; i < nb_fichiers; i++) {
-    mods[i].base_code = cur_code;
-    for (int j = 0; j < mods[i].nb_exports; j++) {
-      mods[i].exports[j].adresse_finale = cur_code + mods[i].exports[j].decalage; // decalage present dans le format exporte
+    module_objet *mod = &mods[i];
+    mod->base_code = cur_code;
+    for (int j = 0; j < mod->nb_exports; j++) {
+      symbole_objet *fonction = &mod->exports[j];
+      fonction->adresse_finale = cur_code + fonction->decalage; // decalage present dans le format exporte
     } // adresse final est l'adresse de la premiere instruction de la fonction dans le code final
-    if (mods[i].a_main) {
-      addr_main = cur_code + mods[i].decalage_main; // Stock ou est main
+    if (mod->a_main) {
+      addr_main = cur_code + mod->decalage_main; // Stock ou est main
     }
-    cur_code += mods[i].taille_code; // mis a jour du current
+    cur_code += mod->taille_code; // mis a jour du current
   }
 
   // ecrire le fichier ram final dans l ordre sp/fp -> init -> jump main -> code
@@ -200,8 +203,10 @@ int lier_objets(char **fichiers, int nb_fichiers, char *sortie) {
 
   // ecrit toutes les sections init avec leurs adresses valide calculé par la methode ecrire_instruction SEULEMENT POUR INIT
   for (int i = 0; i < nb_fichiers; i++) {
-    for (int j = 0; j < mods[i].taille_init; j++) {
-      ecrire_instruction(out, mods[i].lignes_init[j], mods[i].base_init, mods[i].base_globale, mods, nb_fichiers);
+    module_objet *mod = &mods[i];
+    for (int j = 0; j < mod->taille_init; j++) {
+      char *ligne_init = mod->lignes_init[j];
+      ecrire_instruction(out, ligne_init, mod->base_init, mod->base_globale, mods, nb_fichiers);
     }
   }
 
@@ -210,19 +215,20 @@ int lier_objets(char **fichiers, int nb_fichiers, char *sortie) {
 
   // ecrit toutes les sections code avec leurs adresses resolues
   for (int i = 0; i < nb_fichiers; i++) {
-    for (int j = 0; j < mods[i].taille_code; j++) {
-      ecrire_instruction(out, mods[i].lignes_code[j], mods[i].base_code, mods[i].base_globale, mods, nb_fichiers);
+    module_objet *mod = &mods[i];
+    for (int j = 0; j < mod->taille_code; j++) {
+      char *ligne_code = mod->lignes_code[j];
+      ecrire_instruction(out, ligne_code, mod->base_code, mod->base_globale, mods, nb_fichiers);
     }
   }
 
   // liberation de la memoire (un seul free par section, plus de boucle)
   fclose(out);
   for (int i = 0; i < nb_fichiers; i++) {
-    free(mods[i].lignes_init);
-    free(mods[i].lignes_code);
+    module_objet *mod = &mods[i];
+    free(mod->lignes_init);
+    free(mod->lignes_code);
   }
   free(mods);
   return 0;
-}
-
-//note a moi meme : l'integralité du .o est ecrit en code ram on utilisera pas seulement les fonctions appelé en extern
+}//note a moi meme : l'integralité du .o est ecrit en code ram on utilisera pas seulement les fonctions appelé en extern
