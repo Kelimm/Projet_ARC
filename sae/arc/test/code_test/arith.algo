@@ -1,0 +1,14 @@
+// Arithmetique, unaire - et test de l optimiseur (repliement + propagation)
+ALGO MAIN()
+VAR a = 5;
+VAR b = 10;
+VAR c = 0;
+VAR d = 0;
+VAR e = 0;
+DEBUT
+    c = (2 + 3) * 4 - (10 / 2) + (17 % 5);
+    d = ~c + a;
+    b = 1 + b;
+    e = b + d;
+    e = 1 + e;
+FIN

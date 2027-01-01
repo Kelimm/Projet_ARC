@@ -1,0 +1,74 @@
+// Test complet : toutes les fonctionnalites autonomes du langage
+/* Commentaire multiligne
+   sans double etoile avant le slash */
+
+VAR gInit = 10;
+VAR gTab[4];
+
+ALGO fact(n)
+VAR res = 1;
+DEBUT
+    SI n <= 1 ALORS
+        res = 1;
+    SINON
+        res = n * fact(n - 1);
+    FSI
+    Retourner res
+FIN
+
+ALGO echanger(*a, *b)
+VAR tmp = 0;
+DEBUT
+    tmp = *a;
+    *a = *b;
+    *b = tmp;
+FIN
+
+ALGO calculComplet(x, y)
+VAR loc[3];
+VAR acc = 0;
+VAR neg = 0;
+VAR ok = 0;
+DEBUT
+    neg = ~y;
+    loc[0] = x + neg;
+    loc[1] = (x * y) / 2;
+    loc[2] = x % 3;
+
+    SI (loc[0] > 0) ET (NON (loc[2] == 0)) ALORS
+        ok = VRAI;
+    SINON
+        SI (loc[1] >= 10) OU (loc[2] != 2) ALORS
+            ok = 2;
+        SINON
+            ok = FAUX;
+        FSI
+    FSI
+
+    acc = loc[0] + loc[1] + loc[2] + ok;
+    Retourner acc
+FIN
+
+ALGO MAIN()
+VAR i = 0;
+VAR a = 3;
+VAR b = 7;
+VAR *pa;
+VAR *pb;
+VAR f = 0;
+VAR c = 0;
+VAR total = 0;
+DEBUT
+    pa = &a;
+    pb = &b;
+    echanger(pa, pb);
+
+    TQ i < 4 FAIRE
+        gTab[i] = i + gInit;
+        i = i + 1;
+    FTQ
+
+    f = fact(4);
+    c = calculComplet(a, b);
+    total = f + c + gTab[3] + (*pa) + (*pb);
+FIN

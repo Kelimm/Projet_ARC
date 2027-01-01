@@ -1,0 +1,32 @@
+// Pointeurs : locale, globale, parametre et dereferencement
+VAR gVal = 5;
+
+ALGO ajouterPtr(*p, delta)
+DEBUT
+    *p = (*p) + delta;
+FIN
+
+ALGO doublerParam(x)
+VAR *px;
+DEBUT
+    px = &x;
+    *px = (*px) * 2;
+    Retourner x
+FIN
+
+ALGO MAIN()
+VAR v = 10;
+VAR *p;
+VAR d = 0;
+VAR res = 0;
+DEBUT
+    p = &v;
+    *p = 20;
+    ajouterPtr(p, 7);
+
+    p = &gVal;
+    ajouterPtr(p, 15);
+
+    d = doublerParam(6);
+    res = v + gVal + d;
+FIN

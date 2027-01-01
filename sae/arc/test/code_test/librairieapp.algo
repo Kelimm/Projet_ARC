@@ -1,0 +1,12 @@
+// Module bibliotheque sans MAIN
+VAR compteur = 10;
+
+ALGO ajouterCompteur(n)
+DEBUT
+    compteur = compteur + n;
+FIN
+
+ALGO calcAvecCompteur(x)
+DEBUT
+    Retourner (x * 2) + compteur
+FIN

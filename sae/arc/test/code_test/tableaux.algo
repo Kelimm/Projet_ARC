@@ -1,0 +1,27 @@
+// Tableaux global et local avec indices calcules
+VAR tGlob[5];
+
+ALGO sommeTab(n)
+VAR tLoc[5];
+VAR i = 0;
+VAR s = 0;
+DEBUT
+    TQ i < n FAIRE
+        tLoc[i] = tGlob[n - 1 - i] * 2;
+        s = s + tLoc[i];
+        i = i + 1;
+    FTQ
+    Retourner s
+FIN
+
+ALGO MAIN()
+VAR i = 0;
+VAR total = 0;
+DEBUT
+    TQ i < 5 FAIRE
+        tGlob[i] = i + 1;
+        i = i + 1;
+    FTQ
+    tGlob[2] = tGlob[2] + 10;
+    total = sommeTab(5);
+FIN

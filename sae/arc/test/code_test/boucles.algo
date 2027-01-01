@@ -1,0 +1,35 @@
+// Boucles TQ : 0 tour, imbrication et PGCD
+ALGO pgcd(a, b)
+VAR r = 0;
+DEBUT
+    TQ b != 0 FAIRE
+        r = a % b;
+        a = b;
+        b = r;
+    FTQ
+    Retourner a
+FIN
+
+ALGO MAIN()
+VAR i = 0;
+VAR j = 0;
+VAR somme = 0;
+VAR g = 0;
+VAR vide = 42;
+DEBUT
+    TQ i < 0 FAIRE
+        vide = 0;
+    FTQ
+
+    TQ i < 3 FAIRE
+        j = 0;
+        TQ j < 4 FAIRE
+            somme = somme + 1;
+            j = j + 1;
+        FTQ
+        i = i + 1;
+    FTQ
+
+    g = pgcd(48, 18);
+    somme = somme + g + vide;
+FIN

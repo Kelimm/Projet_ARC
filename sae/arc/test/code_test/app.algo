@@ -1,0 +1,16 @@
+// Compilation separee (depuis la racine du projet) :
+// ./arc -c test/code_test/librairieapp.algo -o lib.o
+// ./arc -c test/code_test/app.algo -o app.o
+// ./arc app.o lib.o -o app.ram
+// Resultat attendu : res = 25
+VAR bonus = 5;
+
+EXTERN ALGO ajouterCompteur(n);
+EXTERN ALGO calcAvecCompteur(x) Retourner;
+
+ALGO MAIN()
+VAR res = 0;
+DEBUT
+    ajouterCompteur(4);
+    res = calcAvecCompteur(3) + bonus;
+FIN
