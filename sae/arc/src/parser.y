@@ -255,8 +255,9 @@ int main( int argc, char * argv[] ) {
   yyparse();
   if (opti == 2) {
     optimisation_constantes(arbre);
-    opitimisation_variables(arbre);
-    optimisation_constantes(arbre);
+    while (optimisation_variables(arbre)) {
+      optimisation_constantes(arbre);
+    }
   } else if (opti == 1) {
     optimisation_constantes(arbre);
   }

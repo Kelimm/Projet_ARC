@@ -588,6 +588,7 @@ void codegen(ast *p)
       int len_alors = alors ? alors->codelen : 0;
       int len_sinon = sinon ? sinon->codelen : 0;
 
+      // On empile la condition
       codegen(p->filsG);
       // On dépile la condition
       fprintf(exefile, "LOAD @%d\nSTORE %d\n", REG_SP, REG_TMP);

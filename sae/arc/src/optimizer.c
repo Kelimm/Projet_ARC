@@ -280,16 +280,17 @@ static void invalider_var(ast* p, tab_var* tab, int limite_table) {
 }
 
 
-static void remplacer_var(ast* p, tab_var* tab, int limite_table) {
+static int remplacer_var(ast* p, tab_var* tab, int limite_table) {
   /**
    Remplace chaque variable valide (valide = 1) par sa valeur
    (VAR x = 2; n'a jamais été modifié donc on remplace x + 2 par 2 + 2)
   **/
   if (p == NULL) {
-    return;
+    return 0;
   }
-  remplacer_var(p->filsG, tab, limite_table);
-  remplacer_var(p->filsD, tab, limite_table);
+  int modif = 0;
+  if (remplacer_var(p->filsG, tab, limite_table)) modif = 1;
+  if (remplacer_var(p->filsD, tab, limite_table)) modif = 1;
 
   if (p->type == AST_ID) {
     int i = rechercher_var(p->id, tab, limite_table);
@@ -297,8 +298,10 @@ static void remplacer_var(ast* p, tab_var* tab, int limite_table) {
       p->type = AST_NB;
       strcpy(p->type_str, "NB");
       p->valeur = tab[i].val;
+      modif = 1;
     }
   }
+  return modif;
 }
 
 static void supprimer_constantes_morte(ast* p, tab_var *tab, int limite_table) {
@@ -323,7 +326,7 @@ static void supprimer_constantes_morte(ast* p, tab_var *tab, int limite_table) {
   supprimer_constantes_morte(p->filsD, tab, limite_table);
 }
 
-void opitimisation_variables(ast* p) {
+int optimisation_variables(ast* p) {
   /*
    Option -O2
    Optimise MAIN toutes les fonction/procedures séparement :
@@ -334,8 +337,10 @@ void opitimisation_variables(ast* p) {
     - supprime les declarations de ces constantes
    */
   if (p == NULL) {
-    return;
+    return 0;
   }
+
+  int modif = 0;
 
   if (p->type == AST_MAIN) {
     tab_var tab[64];
@@ -343,8 +348,8 @@ void opitimisation_variables(ast* p) {
     remplir_table(p->filsG, tab, &limite_table);
     invalider_var(p->filsG, tab, limite_table);
     invalider_var(p->filsD, tab, limite_table);
-    remplacer_var(p->filsG, tab, limite_table);
-    remplacer_var(p->filsD, tab, limite_table);
+    if (remplacer_var(p->filsG, tab, limite_table)) modif = 1;
+    if (remplacer_var(p->filsD, tab, limite_table)) modif = 1;
     supprimer_constantes_morte(p->filsG, tab, limite_table);
   } else if (p->type == AST_FONCT || p->type == AST_PROC) {
     tab_var tab[64];
@@ -352,14 +357,15 @@ void opitimisation_variables(ast* p) {
     remplir_table(p->filsD->filsG, tab, &limite_table);
     invalider_var(p->filsD->filsG, tab, limite_table);
     invalider_var(p->filsD->filsD, tab, limite_table);
-    remplacer_var(p->filsD->filsG, tab, limite_table);
-    remplacer_var(p->filsD->filsD, tab, limite_table);
+    if (remplacer_var(p->filsD->filsG, tab, limite_table)) modif = 1;
+    if (remplacer_var(p->filsD->filsD, tab, limite_table)) modif = 1;
     supprimer_constantes_morte(p->filsD->filsG, tab, limite_table);
 
   } else {
-    opitimisation_variables(p->filsG);
-    opitimisation_variables(p->filsD);
+    if (optimisation_variables(p->filsG)) modif = 1;
+    if (optimisation_variables(p->filsD)) modif = 1;
   }
+  return modif;
 }
 
 

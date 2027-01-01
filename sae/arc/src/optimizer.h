@@ -3,6 +3,6 @@
 #include "ast.h"
 
 void optimisation_constantes(ast* p);
-void opitimisation_variables(ast* p);
+int optimisation_variables(ast* p);
 
 #endif
